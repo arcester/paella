@@ -9,6 +9,7 @@ enum Key {
     static let dutyMin = "dutyMin"
     static let leaveFrontmost = "leaveFrontmostAlone"
     static let gameMode = "gameMode"
+    static let gameCores = "gameCores" // "performance" | "hot" (E-cores while limiting) | "efficiency"
     static let eCoresFirst = "eCoresFirst"
     static let lpmFallback = "lowPowerModeFallback"
     static let exclusions = "exclusions"
@@ -36,7 +37,7 @@ enum Key {
     static let savedLPM = "savedLowPowerMode" // user's LPM state while the last-resort stage is engaged
 
     static var defaults: [String: Any] { [
-        enabled: true, autoRefresh: true, refreshInterval: 10.0, listMinCPU: 0.05, listMinGPU: 0.02, listWindow: 10.0, listSmoothing: 10.0, menuBarTemp: "smoothed", menuBarIndicator: "always", menuBarWeight: "regular", tempUnit: "auto", appearance: "system", menuBarPower: true, target: 82.0, dutyMin: 0.3, leaveFrontmost: true, gameMode: true, eCoresFirst: true, lpmFallback: false,
+        enabled: true, autoRefresh: true, refreshInterval: 10.0, listMinCPU: 0.05, listMinGPU: 0.02, listWindow: 10.0, listSmoothing: 10.0, menuBarTemp: "smoothed", menuBarIndicator: "always", menuBarWeight: "regular", tempUnit: "auto", appearance: "system", menuBarPower: true, target: 82.0, dutyMin: 0.3, leaveFrontmost: true, gameMode: true, gameCores: "performance", eCoresFirst: true, lpmFallback: false,
         exclusions: "", knownGPU: "ollama, LM Studio, python, python3, ffmpeg, HandBrakeCLI",
         kp: ControllerConfig().kp, ki: ControllerConfig().ki, tau: 60.0, period: 0.2,
         cpuThreshold: 0.8, gpuThreshold: 0.2,
@@ -101,6 +102,7 @@ struct Settings {
     var enabled, leaveFrontmost, gameMode, eCoresFirst, lpmFallback: Bool
     var target, dutyMin, kp, ki, tau, period, cpuThreshold, gpuThreshold, listMinCPU, listMinGPU, listWindow, listSmoothing: Double
     var exclusions, knownGPU, sensorFilters, sensorExcludes: [String]
+    var gameCores: String
 
     static func current(_ d: UserDefaults = .standard) -> Settings {
         func list(_ k: String) -> [String] {
@@ -120,7 +122,8 @@ struct Settings {
             listWindow: clamp(d.double(forKey: Key.listWindow), Limits.listWindow),
             listSmoothing: clamp(d.double(forKey: Key.listSmoothing), Limits.listSmoothing),
             exclusions: list(Key.exclusions), knownGPU: list(Key.knownGPU),
-            sensorFilters: list(Key.sensorFilters), sensorExcludes: list(Key.sensorExcludes))
+            sensorFilters: list(Key.sensorFilters), sensorExcludes: list(Key.sensorExcludes),
+            gameCores: d.string(forKey: Key.gameCores) ?? "performance")
     }
 
     var controllerConfig: ControllerConfig {

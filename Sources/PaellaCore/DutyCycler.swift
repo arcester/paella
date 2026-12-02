@@ -80,8 +80,9 @@ public final class DutyCycler: @unchecked Sendable {
         }
     }
 
-    /// Sets the throttled set. Targets not in `demote` (or removed) are restored from E-cores;
-    /// removed targets get a final SIGCONT.
+    /// Sets the throttled set. `demote` may include processes that are not targets: those are only
+    /// moved to the E-cores, never paused (the frontmost game in game mode). Processes that leave
+    /// `demote` are restored from E-cores; removed targets get a final SIGCONT.
     public func apply(targets newTargets: Set<ProcessKey>, demote: Set<ProcessKey>, duty newDuty: Double, period newPeriod: Double) {
         queue.async { [self] in
             let removed = targets.subtracting(newTargets)
@@ -90,7 +91,7 @@ public final class DutyCycler: @unchecked Sendable {
                 control.resume(k)
             }
             for k in newTargets.subtracting(targets) { atgLog("throttle pid \(k.pid)") }
-            let wantDemoted = demote.intersection(newTargets)
+            let wantDemoted = demote.filter { newTargets.contains($0) || ProcInfo.isAlive($0) }
             for k in demoted.subtracting(wantDemoted) where ProcInfo.isAlive(k) { control.setBackground(k, false) }
             for k in wantDemoted.subtracting(demoted) where ProcInfo.isAlive(k) { control.setBackground(k, true) }
             let changed = targets != newTargets || demoted != wantDemoted
@@ -117,7 +118,7 @@ public final class DutyCycler: @unchecked Sendable {
     }
 
     private func persist() {
-        store.save(targets.map { StateStore.Entry(key: $0, demoted: demoted.contains($0)) })
+        store.save(targets.union(demoted).map { StateStore.Entry(key: $0, demoted: demoted.contains($0)) })
     }
 
     private func updateTimer() {

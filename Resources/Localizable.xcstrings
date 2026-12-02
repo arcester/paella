@@ -1679,6 +1679,110 @@
         }
       }
     },
+    "Eficiencia al calentarse": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effizienz bei Hitze"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efficiency when hot"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eficiencia al calentarse"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efficacité en cas de chauffe"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efficienza quando si scalda"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高温時は高効率"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eficiência ao esquentar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发热时用能效核心"
+          }
+        }
+      }
+    },
+    "Eficiencia siempre": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immer Effizienz"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always efficiency"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eficiencia siempre"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toujours efficacité"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sempre efficienza"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常に高効率"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sempre eficiência"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始终用能效核心"
+          }
+        }
+      }
+    },
     "El sensor más caliente en cada momento: reacciona al instante pero salta mucho.": {
       "localizations": {
         "de": {
@@ -1779,6 +1883,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "守护进程需要打包后的应用（scripts/bundle.sh）。"
+          }
+        }
+      }
+    },
+    "En los núcleos de eficiencia el juego se calienta mucho menos, pero suele perder bastantes fps. «Al calentarse» lo pasa a ellos %@ antes del objetivo y lo devuelve a los de rendimiento cuando baja %@ por debajo.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf den Effizienzkernen wird das Spiel viel weniger heiß, verliert aber meist deutlich an fps. „Bei Hitze“ verschiebt es %1$@ vor dem Zielwert dorthin und zurück auf die Leistungskerne, sobald es %2$@ darunter fällt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the efficiency cores the game runs much cooler but usually loses a lot of fps. “When hot” moves it there %1$@ before the target and back to the performance cores once it drops %2$@ below."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En los núcleos de eficiencia el juego se calienta mucho menos, pero suele perder bastantes fps. «Al calentarse» lo pasa a ellos %1$@ antes del objetivo y lo devuelve a los de rendimiento cuando baja %2$@ por debajo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur les cœurs d’efficacité, le jeu chauffe beaucoup moins mais perd souvent beaucoup d’images par seconde. « En cas de chauffe » l’y place %1$@ avant l’objectif et le remet sur les cœurs de performance quand la température descend %2$@ en dessous."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sui core di efficienza il gioco si scalda molto meno, ma di solito perde parecchi fps. «Quando si scalda» lo sposta lì %1$@ prima dell’obiettivo e lo riporta sui core di prestazioni quando scende %2$@ sotto."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高効率コアではゲームの発熱は大きく下がりますが、fpsもかなり落ちることが多いです。「高温時」は目標の%1$@手前で高効率コアに移し、目標を%2$@下回ると高性能コアに戻します。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nos núcleos de eficiência o jogo esquenta muito menos, mas costuma perder bastante fps. “Ao esquentar” o move para eles %1$@ antes da meta e o devolve aos de desempenho quando cai %2$@ abaixo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在能效核心上游戏发热会大幅降低，但通常会掉不少帧。“发热时”会在达到目标前 %1$@ 将其移到能效核心，降到目标以下 %2$@ 后再移回性能核心。"
           }
         }
       }
@@ -4337,6 +4493,58 @@
         }
       }
     },
+    "Núcleos del juego": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kerne für das Spiel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game cores"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Núcleos del juego"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cœurs du jeu"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core del gioco"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームのコア"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Núcleos do jogo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏使用的核心"
+          }
+        }
+      }
+    },
     "Objetivo": {
       "localizations": {
         "de": {
@@ -5272,6 +5480,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "哪些温度传感器计入芯片最高温度。"
+          }
+        }
+      }
+    },
+    "Rendimiento": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leistung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Performance"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rendimiento"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Performance"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prestazioni"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高性能"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desempenho"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "性能"
           }
         }
       }
