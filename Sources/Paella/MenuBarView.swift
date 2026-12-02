@@ -150,293 +150,194 @@ struct MenuBarView: View {
     @Environment(\.openSettings) private var openSettings
     @AppStorage(Key.enabled) private var enabled = true
     @AppStorage(Key.target) private var target = 82.0
-    @AppStorage(Key.dutyMin) private var dutyMin = 0.3
-    @AppStorage(Key.period) private var period = 0.2
     @AppStorage(Key.eCoresFirst) private var eCoresFirst = true
     @AppStorage(Key.gameMode) private var gameMode = true
-    @AppStorage(Key.gameLowPriority) private var gameLowPriority = false
     @AppStorage(Key.autoRefresh) private var autoRefresh = true
     @AppStorage(Key.tempUnit) private var tempUnit = "auto" // re-renders when the unit changes
-    @State private var menuWindow: NSWindow?
-    @State private var rowCapacity = MenuBarView.minRows
-    @State private var hoverTime: Date?
-    @State private var contentHeight: CGFloat = 0
     @AppStorage(Key.refreshInterval) private var refreshInterval = 10.0
     @AppStorage(Key.listWindow) private var listWindow = 10.0
+    @State private var menuWindow: NSWindow?
+    @State private var contentHeight: CGFloat = 0
+    @State private var hoverTime: Date?
+    @State private var hoveredRow: String?
+    @State private var editingTarget = false
+    @State private var overTarget = false
+    @State private var scrollMonitor: Any?
+    @State private var scrollAccum: CGFloat = 0
+    @FocusState private var targetFocused: Bool
+
+    static let targetRange = 65.0...95.0
+    static let maxRows = 4
+    static let rowHeight: CGFloat = 36
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            toolbar
-            summary.padding(.top, 12)
-            control.padding(.top, 12)
+            header
+            if model.sample?.usingFallback == true {
+                Label("Sin sensores: temperatura aproximada", systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption).foregroundStyle(.orange).padding(.horizontal, 4).padding(.top, 6)
+                    .help("Ningún sensor HID coincide con los filtros; se usa el estado térmico de macOS")
+            }
+            chart.padding(.top, 10)
             processList
+            Divider().padding(.vertical, 6).padding(.horizontal, 4)
+            menuRows
         }
-        .padding(14)
-        .frame(width: 380)
-        .background(WindowVisibility(onChange: { visible in model.menuVisible = visible },
-                                     onWindow: { menuWindow = $0; fitWindow(to: contentHeight); fitRows() }))
-        // The menu window keeps the height it opened with; any later change (rows, the power chart
-        // appearing, a wrapped footer) would be cut off at the bottom, so the window follows the content.
+        .padding(12)
+        .frame(width: 320)
+        .background(WindowVisibility(onChange: { visible in
+                                         model.menuVisible = visible
+                                         if !visible { editingTarget = false }
+                                     },
+                                     onWindow: { menuWindow = $0; fitWindow(to: contentHeight) }))
+        // The menu window keeps the height it opened with; rows coming and going would be cut off
+        // at the bottom or leave a gap, so the window follows the content.
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in
             contentHeight = h
             fitWindow(to: h)
         }
-        .onChange(of: model.monitored.count) { fitRows() }
-    }
-
-    // MARK: Toolbar
-
-    private var toolbar: some View {
-        HStack {
-            Text("Paella").font(.title3.weight(.semibold))
-            if model.dryRun { Text("SIMULACIÓN").font(.caption.bold()).foregroundStyle(.orange) }
-            if let game = model.gameName {
-                Label("Modo juego", systemImage: "gamecontroller.fill").font(.caption.bold()).foregroundStyle(.blue)
-                    .help(Text("\(game) no se pausa nunca"))
-            }
-            Spacer()
-            HStack(spacing: 14) {
-                ToolbarButton(symbol: "gearshape", help: "Ajustes…") {
-                    NSApp.keyWindow?.close() // the menu panel is key while open
-                    NSApp.activate() // menu bar apps must come forward or the window opens behind others
-                    model.settingsTab = "general"
-                    openSettings()
-                }
-                ToolbarButton(symbol: "power", help: "Salir") { NSApp.terminate(nil) }
-            }
-            .padding(.horizontal, 12).padding(.vertical, 5)
-            .overlay(Capsule().strokeBorder(.separator))
+        .onChange(of: enabled) { _, on in if !on { model.resumeAll() } } // release now, not at next tick
+        .onChange(of: editingTarget) { _, on in
+            targetFocused = on
+            if on { startScrollMonitor() } else { stopScrollMonitor() }
         }
-    }
-
-    // MARK: Control
-
-    private var control: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Cross-fade in the same space: the menu bar window doesn't follow height changes.
-            ZStack {
-                VStack(alignment: .leading, spacing: 10) {
-                    LabeledSlider(title: "Objetivo", value: $target, range: 65...95, step: 1,
-                                  format: { temp($0) }, caption: targetCaption, info: targetInfo)
-                    Divider()
-                    LabeledSlider(title: "Ciclo de trabajo mínimo", value: $dutyMin, range: 0.1...1, step: 0.05,
-                                  format: { "\(Int(($0 * 100).rounded())) %" }, caption: dutyCaption, info: dutyInfo)
-                    Divider()
-                    HStack {
-                        Toggle("Modo juego", isOn: $gameMode)
-                            .help("El juego en primer plano nunca se pausa")
-                        Spacer()
-                        Toggle("Bajar prioridad", isOn: $gameLowPriority)
-                            .disabled(!gameMode)
-                            .help("Al calentarse, el juego pasa a los núcleos de eficiencia; si notas tirones, desactívalo")
-                    }
-                    .toggleStyle(.switch).controlSize(.mini).font(.caption)
-                }
-                .opacity(enabled ? 1 : 0)
-                .allowsHitTesting(enabled)
-                .accessibilityHidden(!enabled)
-                VStack(spacing: 6) {
-                    Image(systemName: "pause.circle").font(.largeTitle)
-                    Text("Ningún proceso está limitado.\nActiva el control automático para ajustar el objetivo.")
-                        .multilineTextAlignment(.center)
-                }
-                .foregroundStyle(.secondary)
-                .opacity(enabled ? 0 : 1)
-                .accessibilityHidden(enabled)
+        .onChange(of: targetFocused) { _, focused in if !focused { editingTarget = false } }
+        .task(id: "\(autoRefresh)-\(refreshInterval)") {
+            while autoRefresh, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(clamp(refreshInterval, Limits.refreshInterval)))
+                if autoRefresh { model.refreshProcessList() }
             }
-            .padding(.vertical, 10)
-            // Keyed on the value, not the toggle's binding: @AppStorage changes arrive via UserDefaults,
-            // outside the binding's transaction, so a binding animation never ran.
-            .animation(.easeInOut(duration: 0.8), value: enabled)
         }
-        .padding(.horizontal, 12)
-        .outlinedBox()
     }
 
     // MARK: Header
 
-    private var summary: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center) {
-                // Digits as tall as the compact switch + pill column beside them (about 35 pt).
-                Text(model.sample.map { temp($0.dieSmoothed, 1) } ?? "–")
-                    .font(.system(size: 46, weight: .semibold)).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.6)
-                Spacer(minLength: 8)
-                VStack(alignment: .trailing, spacing: 3) {
-                    Toggle(isOn: $enabled) {
-                        Text("Control automático").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    }
-                    .toggleStyle(.switch)
-                    .controlSize(.mini)
-                    .help("Pasa los procesos pesados a los núcleos de eficiencia y los pausa a intervalos")
-                    .onChange(of: enabled) { _, on in if !on { model.resumeAll() } } // release now, not at next tick
-                    StateBadge(text: status.text, color: status.color)
+    /// Temperature on the left; on the right what the control is doing (power, dot, state) and up to where (target).
+    private var header: some View {
+        HStack(alignment: .center, spacing: 8) {
+            Text(model.sample.map { degrees($0.dieSmoothed) } ?? "–")
+                .font(.system(size: 40, weight: .semibold)).monospacedDigit()
+                .lineLimit(1).fixedSize()
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 5) {
+                HStack(spacing: 6) {
+                    if let w = model.power { Text("\(dec(w)) W").foregroundStyle(.secondary).monospacedDigit() }
+                    Circle().fill(status.color).frame(width: 8, height: 8).padding(.leading, 4)
+                    Text(status.text).fontWeight(.medium)
                 }
-                .fixedSize() // a labelled switch is flexible and would take the temperature's width
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .accessibilityElement(children: .combine)
+                targetControl
             }
-            if model.sample?.usingFallback == true {
-                Label("Sin sensores: temperatura aproximada", systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption).foregroundStyle(.orange)
-                    .help("Ningún sensor HID coincide con los filtros; se usa el estado térmico de macOS")
-            }
-            HStack(alignment: .top) {
-                stat("Máx. chip", model.sample.map { temp($0.dieMax, 1) })
-                stat("Potencia", model.power.map { "\(dec($0)) W" })
-                stat("Sensores", model.sample.map { "\($0.matchedSensors)" })
-            }
-            sparkline
         }
-        .padding(12)
-        .outlinedBox()
-    }
-
-    private func stat(_ title: LocalizedStringKey, _ value: String?) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(title).font(.caption2).foregroundStyle(.secondary)
-            Text(value ?? "–").font(.callout.weight(.medium)).monospacedDigit()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4).padding(.top, 2)
     }
 
     private var status: (text: String, color: Color) {
-        if !enabled { return (String(localized: "Control automático desactivado"), .secondary) }
-        if model.lowPowerModeEngaged { return (String(localized: "Modo de bajo consumo (último recurso)"), .red) }
-        if model.throttling && !model.targets.isEmpty {
-            return model.duty < 1
-                ? (String(localized: "Limitados al \(percent(model.duty)) del tiempo"), .orange)
-                : (String(localized: "Limitados a los núcleos de eficiencia"), .orange)
+        if !enabled { return (String(localized: "Control desactivado"), .secondary) }
+        let p = model.pressure
+        return switch p {
+        case .none: (p.label, Color(nsColor: p.color))
+        case .limiting: (String(localized: "Limitando \(model.targets.count)"), Color(nsColor: p.color))
+        case .atLimit: (p.label, Color(nsColor: p.color))
         }
-        return (String(localized: "Nada limitado"), .green)
     }
 
-    private var windowMinutes: Int { Int(clamp(listWindow, Limits.listWindow)) }
+    // MARK: Target
 
-    /// The charts cover the same span as the process list's window.
-    private var chartHistory: [HistoryPoint] {
-        let start = Date().addingTimeInterval(-Double(windowMinutes) * 60)
-        return model.history.filter { $0.time >= start }
-    }
-
-    /// The history sample nearest the pointer, while hovering either chart.
-    private var hovered: HistoryPoint? {
-        guard let t = hoverTime else { return nil }
-        return chartHistory.min { abs($0.time.timeIntervalSince(t)) < abs($1.time.timeIntervalSince(t)) }
-    }
-
-    private var sparkline: some View {
-        VStack(alignment: .leading, spacing: 14) { // room for the edge axis labels of both charts
-            Chart {
-                ForEach(chartHistory) { p in
-                    LineMark(x: .value("t", p.time), y: .value("°", displayTemp(p.dieMax)), series: .value("s", "máx. chip"))
-                        .foregroundStyle(.orange.opacity(0.5))
+    /// "Objetivo 82° ⌄"; a click turns it into − 82° +, adjusted by 1 with the buttons, the scroll wheel or the arrows.
+    /// Both states share one slot, so the window never changes height.
+    private var targetControl: some View {
+        ZStack(alignment: .trailing) {
+            Button { editingTarget = true } label: {
+                HStack(spacing: 3) {
+                    Text("Objetivo") + Text(verbatim: " \(degrees(target))")
+                    Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold))
                 }
-                ForEach(chartHistory) { p in
-                    LineMark(x: .value("t", p.time), y: .value("°", displayTemp(p.smoothed)), series: .value("s", "suavizada"))
-                        .foregroundStyle(.red)
-                }
-                RuleMark(y: .value("objetivo", displayTemp(target))).foregroundStyle(.secondary).lineStyle(StrokeStyle(dash: [3, 3]))
-                if let h = hovered {
-                    RuleMark(x: .value("t", h.time)).foregroundStyle(.secondary.opacity(0.6))
-                    PointMark(x: .value("t", h.time), y: .value("°", displayTemp(h.dieMax))).foregroundStyle(.orange).symbolSize(20)
-                    PointMark(x: .value("t", h.time), y: .value("°", displayTemp(h.smoothed))).foregroundStyle(.red).symbolSize(20)
-                }
+                .padding(.horizontal, 5).padding(.vertical, 2)
+                .background(Color.primary.opacity(overTarget ? 0.1 : 0.05), in: .rect(cornerRadius: 5))
+                .contentShape(Rectangle())
             }
-            .chartXAxis(.hidden)
-            .chartYScale(domain: .automatic(includesZero: false))
-            .chartYAxis { Self.axis { "\(Int($0)) \(TempUnit.symbol)" } }
-            .chartOverlay(content: hoverTracker)
-            .frame(height: 60)
-            if chartHistory.contains(where: { $0.power != nil }) {
-                Chart {
-                    ForEach(chartHistory) { p in
-                        if let w = p.power {
-                            AreaMark(x: .value("t", p.time), y: .value("W", w)).foregroundStyle(.blue.opacity(0.15))
-                            LineMark(x: .value("t", p.time), y: .value("W", w)).foregroundStyle(.blue)
-                        }
+            .buttonStyle(.plain)
+            .opacity(editingTarget ? 0 : 1)
+            .allowsHitTesting(!editingTarget)
+            .accessibilityHidden(editingTarget)
+            HStack(spacing: 5) {
+                Text("Objetivo")
+                HStack(spacing: 0) {
+                    stepButton("minus", -1, "Bajar objetivo")
+                    Divider().frame(height: 12)
+                    Button { editingTarget = false } label: {
+                        Text(degrees(target)).foregroundStyle(.primary).frame(minWidth: 30)
                     }
-                    if let h = hovered {
-                        RuleMark(x: .value("t", h.time)).foregroundStyle(.secondary.opacity(0.6))
-                        if let w = h.power { PointMark(x: .value("t", h.time), y: .value("W", w)).foregroundStyle(.blue).symbolSize(20) }
-                    }
+                    .buttonStyle(.plain)
+                    Divider().frame(height: 12)
+                    stepButton("plus", 1, "Subir objetivo")
                 }
-                .chartXAxis(.hidden)
-                .chartYAxis { Self.axis(count: 2) { "\(Int($0)) W" } }
-                .chartOverlay(content: hoverTracker)
-                .frame(height: 36)
+                .padding(.vertical, 1)
+                .background(.background, in: .rect(cornerRadius: 5))
+                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.separator))
             }
-            if let h = hovered { readout(h) } else { legend }
+            .focusable(editingTarget)
+            .focused($targetFocused)
+            .focusEffectDisabled()
+            .onKeyPress(keys: [.upArrow, .rightArrow, .downArrow, .leftArrow]) { press in
+                step([.upArrow, .rightArrow].contains(press.key) ? 1 : -1)
+                return .handled
+            }
+            .onKeyPress(keys: [.return, .escape]) { _ in editingTarget = false; return .handled }
+            .opacity(editingTarget ? 1 : 0)
+            .allowsHitTesting(editingTarget)
+            .accessibilityHidden(!editingTarget)
         }
+        .foregroundStyle(.secondary).monospacedDigit()
+        .onHover { overTarget = $0 }
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.5)
+        .help(targetInfo)
     }
 
-    /// Maps the pointer to a time on the plot, shared by both charts so their rules move together.
-    private func hoverTracker(_ proxy: ChartProxy) -> some View {
-        GeometryReader { geo in
-            Rectangle().fill(.clear).contentShape(Rectangle())
-                .onContinuousHover { phase in
-                    guard case .active(let loc) = phase, let plot = proxy.plotFrame else { hoverTime = nil; return }
-                    hoverTime = proxy.value(atX: loc.x - geo[plot].minX, as: Date.self)
+    private func stepButton(_ symbol: String, _ delta: Double, _ label: LocalizedStringKey) -> some View {
+        Button { step(delta) } label: {
+            Image(systemName: symbol).font(.system(size: 9, weight: .semibold)).frame(width: 20, height: 16).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(label))
+    }
+
+    /// Target is stored in °C; one step is 1 °C.
+    private func step(_ delta: Double) {
+        target = clamp(target.rounded() + delta, Self.targetRange)
+    }
+
+    /// SwiftUI has no scroll-wheel event on macOS 14, so a local monitor, live only while editing.
+    private func startScrollMonitor() {
+        stopScrollMonitor()
+        scrollAccum = 0
+        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
+            let coasting = !event.momentumPhase.isEmpty
+            // Wheel up or fingers up raises it, whatever the natural-scrolling setting.
+            let raw = event.isDirectionInvertedFromDevice ? -event.scrollingDeltaY : event.scrollingDeltaY
+            let precise = event.hasPreciseScrollingDeltas
+            let consumed = MainActor.assumeIsolated { () -> Bool in
+                guard overTarget else { return false }
+                guard !coasting else { return true } // a flick's coasting would run on for 20°
+                // A trackpad sends dozens of small deltas per swipe: about 10 pt per degree.
+                scrollAccum += precise ? raw / 10 : raw
+                while abs(scrollAccum) >= 1 {
+                    let d: CGFloat = scrollAccum > 0 ? 1 : -1
+                    step(d)
+                    scrollAccum -= d
                 }
-        }
-    }
-
-    /// Replaces the legend while hovering: the values under the pointer, in each line's colour.
-    private func readout(_ p: HistoryPoint) -> some View {
-        HStack(spacing: 12) {
-            Text(p.time, format: .dateTime.hour().minute().second()).foregroundStyle(.secondary)
-            Text(temp(p.smoothed, 1)).foregroundStyle(.red)
-            Text(temp(p.dieMax, 1)).foregroundStyle(.orange)
-            if let w = p.power { Text("\(dec(w, 1)) W").foregroundStyle(.blue) }
-            Spacer(minLength: 0)
-        }
-        .font(.caption2.monospacedDigit())
-    }
-
-    /// Trailing y-axis with fixed-width labels, so both charts' plot areas line up in time.
-    static func axis(count: Int = 3, _ label: @escaping (Double) -> String) -> some AxisContent {
-        AxisMarks(position: .trailing, values: .automatic(desiredCount: count)) { v in
-            AxisGridLine()
-            AxisValueLabel {
-                if let d = v.as(Double.self) { Text(label(d)).frame(width: 40, alignment: .leading) } // fits "100 °F"
+                return true
             }
+            return consumed ? nil : event
         }
     }
 
-    private var legend: some View {
-        // One line always: the time span is dropped first when a language's labels don't fit.
-        ViewThatFits(in: .horizontal) {
-            legendRow(span: true)
-            legendRow(span: false)
-        }
-        .font(.caption2)
-        .foregroundStyle(.secondary)
-    }
-
-    private func legendRow(span: Bool) -> some View {
-        HStack(spacing: 12) {
-            legendItem("Suavizada", .red)
-            legendItem("Máx. chip", .orange.opacity(0.5))
-            legendItem("Objetivo", .secondary, dashed: true)
-            if model.power != nil { legendItem("Potencia", .blue) }
-            Spacer(minLength: 0)
-            if span { Text("últimos \(windowMinutes) min").foregroundStyle(.tertiary).fixedSize() }
-        }
-    }
-
-    private func legendItem(_ title: LocalizedStringKey, _ color: some ShapeStyle, dashed: Bool = false) -> some View {
-        HStack(spacing: 4) {
-            Path { $0.move(to: CGPoint(x: 0, y: 1)); $0.addLine(to: CGPoint(x: 14, y: 1)) }
-                .stroke(color, style: StrokeStyle(lineWidth: 2, dash: dashed ? [3, 3] : []))
-                .frame(width: 14, height: 2)
-            Text(title).fixedSize()
-        }
-    }
-
-    // MARK: Explanations
-
-    private var targetCaption: String {
-        let base = String(localized: "Temperatura media que la app intenta no superar.")
-        return model.sample.map { base + " " + String(localized: "Ahora: \(temp($0.dieSmoothed)).") } ?? base
+    private func stopScrollMonitor() {
+        if let m = scrollMonitor { NSEvent.removeMonitor(m) }
+        scrollMonitor = nil
     }
 
     private var targetInfo: String {
@@ -454,101 +355,132 @@ struct MenuBarView: View {
         """)
     }
 
-    private var dutyCaption: String {
-        dutyMin >= 0.999
-            ? String(localized: "Los procesos nunca se pausan; solo se pasan a los núcleos de eficiencia.")
-            : String(localized: "Un proceso limitado funcionará al menos el \(percent(dutyMin)) del tiempo: como mucho \(dec(1 / dutyMin)) veces más lento.")
+    // MARK: Chart
+
+    private var windowMinutes: Int { Int(clamp(listWindow, Limits.listWindow)) }
+
+    /// The chart covers the same span as the process list's window.
+    private var chartHistory: [HistoryPoint] {
+        let start = Date().addingTimeInterval(-Double(windowMinutes) * 60)
+        return model.history.filter { $0.time >= start }
     }
 
-    private var dutyInfo: String {
-        let ms = Int((clamp(period, Limits.period) * 1000).rounded())
-        return String(localized: """
-        Para enfriar sin cerrar nada, la app pausa y reanuda los procesos pesados muchas veces por segundo: en cada ciclo de \(ms) ms funcionan una parte y están pausados el resto. Esa parte es el ciclo de trabajo, y la app la ajusta sola cada 2 s según la temperatura.
+    /// The history sample nearest the pointer, while hovering the chart.
+    private var hovered: HistoryPoint? {
+        guard let t = hoverTime else { return nil }
+        return chartHistory.min { abs($0.time.timeIntervalSince(t)) < abs($1.time.timeIntervalSince(t)) }
+    }
 
-        Este ajuste es el suelo: por mucho calor que haga, nunca baja de \(percent(dutyMin)). Solo importa si, incluso en el mínimo, la temperatura sigue por encima del objetivo (el punto de la barra de menús se pondrá rojo).
+    /// Smoothed temperature and the target, no axes: the hover line below gives exact values.
+    private var chart: some View {
+        let points = chartHistory
+        let values = points.map { displayTemp($0.smoothed) } + [displayTemp(target)]
+        let lo = (values.min() ?? 0) - 3, hi = (values.max() ?? 0) + 2
+        return VStack(alignment: .leading, spacing: 3) {
+            Chart {
+                ForEach(points) { p in
+                    AreaMark(x: .value("t", p.time), yStart: .value("°", lo), yEnd: .value("°", displayTemp(p.smoothed)))
+                        .foregroundStyle(status.color.opacity(0.12))
+                    LineMark(x: .value("t", p.time), y: .value("°", displayTemp(p.smoothed)))
+                        .foregroundStyle(.red).lineStyle(StrokeStyle(lineWidth: 1.6))
+                }
+                RuleMark(y: .value("objetivo", displayTemp(target)))
+                    .foregroundStyle(editingTarget ? Color.blue : Color.secondary.opacity(0.7))
+                    .lineStyle(StrokeStyle(lineWidth: editingTarget ? 1.5 : 1, dash: [3, 3]))
+                if let h = hovered {
+                    RuleMark(x: .value("t", h.time)).foregroundStyle(.secondary.opacity(0.6))
+                    PointMark(x: .value("t", h.time), y: .value("°", displayTemp(h.smoothed))).foregroundStyle(.red).symbolSize(20)
+                }
+            }
+            .chartXAxis(.hidden)
+            .chartYAxis(.hidden)
+            .chartYScale(domain: lo...hi)
+            .chartOverlay(content: hoverTracker)
+            .frame(height: 46)
+            HStack(spacing: 0) {
+                if let h = hovered {
+                    Text(h.time, format: .dateTime.hour().minute().second())
+                    Text(verbatim: " · \(degrees(h.smoothed, 1)) · ")
+                    Text("Máx. chip") + Text(verbatim: " \(degrees(h.dieMax, 1))")
+                    if let w = h.power { Text(verbatim: " · \(dec(w)) W") }
+                } else {
+                    Text("últimos \(windowMinutes) min")
+                }
+                Spacer(minLength: 4)
+                if model.dryRun { Text("SIMULACIÓN").bold().foregroundStyle(.orange) }
+            }
+            .font(.caption2).foregroundStyle(.tertiary).monospacedDigit().lineLimit(1)
+        }
+        .padding(.horizontal, 4)
+    }
 
-        Más bajo = más frío pero el trabajo tarda más. Más alto = avanza más rápido pero se calienta más. El paso a núcleos de eficiencia se suma a esto, así que la ralentización real puede ser mayor.
-        """)
+    /// Maps the pointer to a time on the plot.
+    private func hoverTracker(_ proxy: ChartProxy) -> some View {
+        GeometryReader { geo in
+            Rectangle().fill(.clear).contentShape(Rectangle())
+                .onContinuousHover { phase in
+                    guard case .active(let loc) = phase, let plot = proxy.plotFrame else { hoverTime = nil; return }
+                    hoverTime = proxy.value(atX: loc.x - geo[plot].minX, as: Date.self)
+                }
+        }
     }
 
     // MARK: Process list
 
-    static let minRows = 6
-    static let maxRows = 12
-    static let rowStep = rowHeight
-    static let rowHeight: CGFloat = 40
-
     private var processList: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                SectionCaption("Procesos que más exigen · máx. en \(windowMinutes) min")
-                Spacer()
-                SectionCaption("Ilimitado")
-            }
-            VStack(alignment: .leading, spacing: 0) {
-            if model.monitored.isEmpty {
+        let rows = Array(model.monitored.prefix(Self.maxRows))
+        return VStack(alignment: .leading, spacing: 0) {
+            Text("Exigiendo ahora").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                .padding(.horizontal, 4).padding(.top, 12).padding(.bottom, 4)
+            if rows.isEmpty {
                 Text("Nada exigente ahora mismo").font(.caption).foregroundStyle(.secondary)
-                    .frame(height: Self.rowHeight)
+                    .padding(.horizontal, 6).frame(height: Self.rowHeight)
                     .transition(.opacity)
             }
-            ForEach(Array(model.monitored.prefix(rowCapacity).enumerated()), id: \.element.id) { i, m in
-                HStack(spacing: 10) {
-                    AppIcon(group: m.group, system: m.state == .system)
-                    // Pill and switch share the name's line, aligned; the figures below get the full width.
-                    VStack(alignment: .leading, spacing: 1) {
-                        HStack(spacing: 8) {
-                            Text(m.group.name).fontWeight(.semibold).lineLimit(1)
-                                .foregroundStyle(m.state == .system ? .secondary : .primary)
-                            Spacer(minLength: 0)
-                            StateBadge(text: badgeText(m.state), color: badgeColor(m.state))
-                            Toggle("Ilimitado", isOn: Binding(
-                                get: { m.state == .unlimited || m.state == .system }, // system rows are never limited anyway
-                                set: { model.setUnlimited(m.group, $0) }))
-                                .labelsHidden().toggleStyle(.switch).controlSize(.mini)
-                                .disabled(m.state == .system)
-                                .help(m.state == .system ? String(localized: "Componente del sistema: nunca se limita") : String(localized: "Ilimitado: nunca se limitará (se recuerda por nombre)"))
-                        }
-                        Text(usage(m))
-                            .lineLimit(1)
-                            .font(.caption2).foregroundStyle(.tertiary).monospacedDigit()
-                    }
-                }
-                .frame(height: Self.rowHeight)
-                .overlay(alignment: .top) { if i > 0 { Divider().padding(.leading, 32) } }
-                .transition(.opacity)
-            }
-            }
-            .animation(.easeInOut(duration: 0.8), value: model.monitored.map(\.id))
-            .task(id: "\(autoRefresh)-\(refreshInterval)") {
-                while autoRefresh, !Task.isCancelled {
-                    try? await Task.sleep(for: .seconds(clamp(refreshInterval, Limits.refreshInterval)))
-                    if autoRefresh { model.refreshProcessList() }
-                }
-            }
-            // Room for 6 rows at least; more (up to 12) only when there are processes for them and the screen allows.
-            // Full width even when empty: the placeholder text alone would make the box only as wide as itself.
-            .frame(maxWidth: .infinity, minHeight: CGFloat(rowCapacity) * Self.rowStep,
-                   maxHeight: CGFloat(rowCapacity) * Self.rowStep, alignment: .topLeading)
-            .clipped() // while rows cross-fade, leaving and arriving rows are both laid out: up to 12 for a moment
-            .padding(.horizontal, 12)
-            .outlinedBox()
-            Text("Activa el interruptor de un proceso para marcarlo como ilimitado: la app no lo limitará nunca y se recuerda para la próxima vez.")
-                .font(.caption2).foregroundStyle(.secondary)
-                .lineLimit(2...3).fixedSize(horizontal: false, vertical: true) // 3 for German
-                .padding(.horizontal, 2).padding(.top, 6)
+            ForEach(rows) { processRow($0) }
         }
+        .animation(.easeInOut(duration: 0.8), value: rows.map(\.id))
     }
 
-    /// Grows or shrinks the list to fit the processes, within what the screen below the menu bar allows.
-    /// Only the row count changes here; fitWindow then resizes the menu window to the new content height.
-    private func fitRows() {
-        guard let w = menuWindow, let screen = w.screen, contentHeight > 0 else { return }
-        let heightAtMin = contentHeight - CGFloat(rowCapacity - Self.minRows) * Self.rowStep
-        let room = w.frame.maxY - screen.visibleFrame.minY - 12 - heightAtMin
-        let fit = Self.minRows + max(0, Int(room / Self.rowStep))
-        let rows = min(max(model.monitored.count, Self.minRows), fit, Self.maxRows)
-        guard rows != rowCapacity else { return }
-        withAnimation(.easeInOut(duration: 0.8)) { rowCapacity = rows } // the window follows via fitWindow
+    /// The pill gives way to the "Ilimitado" switch while the pointer is on the row.
+    private func processRow(_ m: MonitoredGroup) -> some View {
+        let canToggle = m.state != .system // system rows are never limited anyway
+        let showSwitch = canToggle && hoveredRow == m.id
+        return HStack(spacing: 9) {
+            AppIcon(group: m.group, system: m.state == .system)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(m.group.name).fontWeight(.medium).lineLimit(1)
+                    .foregroundStyle(m.state == .system ? .secondary : .primary)
+                Text(usage(m)).font(.caption2).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            ZStack(alignment: .trailing) {
+                StateBadge(text: badgeText(m.state), color: badgeColor(m.state))
+                    .opacity(showSwitch ? 0 : 1)
+                HStack(spacing: 6) {
+                    Text("Ilimitado").font(.caption2).foregroundStyle(.secondary)
+                    Toggle("Ilimitado", isOn: Binding(get: { m.state == .unlimited },
+                                                     set: { model.setUnlimited(m.group, $0) }))
+                        .labelsHidden().toggleStyle(.switch).controlSize(.mini)
+                }
+                .opacity(showSwitch ? 1 : 0)
+                .allowsHitTesting(showSwitch)
+                .accessibilityHidden(true) // the row's action below stands in for it
+            }
+        }
+        .padding(.horizontal, 6)
+        .frame(height: Self.rowHeight)
+        .background(showSwitch ? Color.primary.opacity(0.06) : .clear, in: .rect(cornerRadius: 6))
+        .contentShape(Rectangle())
+        .onHover { inside in
+            if inside { hoveredRow = m.id } else if hoveredRow == m.id { hoveredRow = nil }
+        }
+        .help(canToggle ? String(localized: "Ilimitado: nunca se limitará (se recuerda por nombre)") : String(localized: "Componente del sistema: nunca se limita"))
+        .accessibilityElement(children: .combine)
+        .accessibilityAction(named: Text("Ilimitado")) {
+            if canToggle { model.setUnlimited(m.group, m.state != .unlimited) }
+        }
+        .transition(.opacity)
     }
 
     /// Resizes the menu window to `height` of content, top edge fixed, in step with the rows' animation.
@@ -567,13 +499,12 @@ struct MenuBarView: View {
         }
     }
 
-    /// "CPU 85 % (máx. 310 %) · GPU 4 % (máx. 12 %)": smoothed use now, and its peak in the window.
-    /// GPU only when it reached 1 %, to keep the line short.
+    /// "CPU 85 % (máx. 310 %) · GPU 4 %": smoothed use now and its peak in the window (the list's order).
+    /// GPU only when it reached 1 %, and without its peak, to fit the narrower menu.
     private func usage(_ m: MonitoredGroup) -> String {
-        func pair(_ now: Double, _ peak: Double) -> String { String(localized: "\(percent(now)) (máx. \(percent(peak)))") }
-        let cpu = "CPU " + pair(m.cpu, m.peakCPU)
+        let cpu = "CPU " + String(localized: "\(percent(m.cpu)) (máx. \(percent(m.peakCPU)))")
         guard let peakGPU = m.peakGPU, peakGPU >= 0.01 else { return cpu }
-        return cpu + " · GPU " + pair(m.gpu ?? 0, peakGPU)
+        return cpu + " · GPU " + percent(m.gpu ?? 0)
     }
 
     private func badgeText(_ s: ProcessState) -> String {
@@ -594,7 +525,75 @@ struct MenuBarView: View {
         case .system, .normal: .secondary
         }
     }
+
+    // MARK: Menu rows
+
+    private var menuRows: some View {
+        VStack(spacing: 0) {
+            switchRow(isOn: $enabled) { Text("Control automático") }
+                .help("Pasa los procesos pesados a los núcleos de eficiencia y los pausa a intervalos")
+            switchRow(isOn: $gameMode) {
+                Text("Modo juego") + Text(verbatim: model.gameName.map { " · \($0)" } ?? "").foregroundStyle(.secondary)
+            }
+            .help("El juego en primer plano nunca se pausa")
+            Divider().padding(.vertical, 6).padding(.horizontal, 4)
+            Button(action: showSettings) { menuItem("Ajustes…", shortcut: "⌘,") }
+                .keyboardShortcut(",", modifiers: .command)
+            Button { NSApp.terminate(nil) } label: { menuItem("Salir de Paella", shortcut: "⌘Q") }
+                .keyboardShortcut("q", modifiers: .command)
+        }
+        .buttonStyle(MenuItemStyle())
+    }
+
+    private func menuItem(_ title: LocalizedStringKey, shortcut: String) -> some View {
+        HStack {
+            Text(title)
+            Spacer(minLength: 8)
+            Text(verbatim: shortcut).foregroundStyle(.tertiary)
+        }
+    }
+
+    /// A menu row with a switch; a click anywhere on the row flips it.
+    private func switchRow(isOn: Binding<Bool>, @ViewBuilder label: () -> some View) -> some View {
+        Button { isOn.wrappedValue.toggle() } label: {
+            HStack {
+                label()
+                Spacer(minLength: 8)
+                Toggle(isOn: isOn) { label() }.labelsHidden().toggleStyle(.switch).controlSize(.mini)
+            }
+        }
+    }
+
+    private func showSettings() {
+        NSApp.keyWindow?.close() // the menu panel is key while open
+        NSApp.activate() // menu bar apps must come forward or the window opens behind others
+        model.settingsTab = "general"
+        openSettings()
+    }
 }
+
+/// Menu-item look: full-width row, subtle highlight under the pointer.
+private struct MenuItemStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Highlighted(pressed: configuration.isPressed) { configuration.label }
+    }
+
+    private struct Highlighted<Label: View>: View {
+        let pressed: Bool
+        @ViewBuilder let label: Label
+        @State private var hover = false
+
+        var body: some View {
+            label
+                .padding(.horizontal, 6).padding(.vertical, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.primary.opacity(pressed ? 0.12 : hover ? 0.07 : 0), in: .rect(cornerRadius: 5))
+                .contentShape(Rectangle())
+                .onHover { hover = $0 }
+        }
+    }
+}
+
 
 /// Slider binding that rounds to `step` itself: a stepped Slider draws a tick per step, too many to read.
 func snapped(_ value: Binding<Double>, _ range: ClosedRange<Double>, _ step: Double) -> Binding<Double> {
@@ -654,31 +653,6 @@ private struct WindowVisibility: NSViewRepresentable {
     }
 }
 
-/// Small caption over a section's box, as in Connecter.
-private struct SectionCaption: View {
-    let title: LocalizedStringKey
-    init(_ title: LocalizedStringKey) { self.title = title }
-
-    var body: some View {
-        Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-            .padding(.horizontal, 2).padding(.top, 14).padding(.bottom, 6)
-    }
-}
-
-private struct ToolbarButton: View {
-    let symbol: String
-    let help: LocalizedStringKey
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) { Image(systemName: symbol).font(.system(size: 14)) }
-            .buttonStyle(.borderless)
-            .foregroundStyle(.secondary)
-            .help(help)
-            .accessibilityLabel(Text(help))
-    }
-}
-
 /// The app's own icon; a symbol for system components and command-line tools.
 private struct AppIcon: View {
     let group: TargetGroup
@@ -697,14 +671,6 @@ private struct AppIcon: View {
     }
 }
 
-extension View {
-    /// Flat panel with a hairline border, the container style shared with Connecter.
-    func outlinedBox(cornerRadius: CGFloat = 8) -> some View {
-        background(.background.secondary, in: .rect(cornerRadius: cornerRadius))
-            .overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(.separator))
-    }
-}
-
 private struct StateBadge: View {
     let text: String
     let color: Color
@@ -716,36 +682,5 @@ private struct StateBadge: View {
             .foregroundStyle(color)
             .background(color.opacity(0.15), in: Capsule())
             .fixedSize()
-    }
-}
-
-private struct LabeledSlider: View {
-    let title: LocalizedStringKey
-    @Binding var value: Double
-    let range: ClosedRange<Double>
-    let step: Double
-    let format: (Double) -> String
-    let caption: String
-    let info: String
-    @State private var showInfo = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Text(title)
-                Button { showInfo.toggle() } label: { Image(systemName: "info.circle") }
-                    .buttonStyle(.borderless)
-                    .help("Cómo funciona")
-                    .popover(isPresented: $showInfo, arrowEdge: .trailing) {
-                        Text(info).font(.callout).padding(14).frame(width: 320).fixedSize(horizontal: false, vertical: true)
-                    }
-                Spacer()
-                Text(format(value)).monospacedDigit().foregroundStyle(.secondary)
-            }
-            Slider(value: snapped($value, range, step), in: range)
-            // Always two lines tall: the menu window must never change height (it repaints badly when it does).
-            Text(caption).font(.caption).foregroundStyle(.secondary)
-                .lineLimit(2, reservesSpace: true).fixedSize(horizontal: false, vertical: true)
-        }
     }
 }
