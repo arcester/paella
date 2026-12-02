@@ -27,6 +27,8 @@ Or download the notarized `Paella-<version>.zip` from
   `pmset -a lowpowermode 1`. Installing or removing it asks for the admin password once.
 - **Watchdog (optional).** A LaunchAgent in `~/Library/LaunchAgents` restarts Paella if it is
   killed, so no app is ever left paused. Paused apps are also resumed on the next launch.
+  Paella remembers that you turned it on: if an update removes the LaunchAgent (`brew upgrade`
+  does), the next launch reinstalls it.
 
 Paella uses private IOKit HID APIs to read the temperature sensors, so it can't be sandboxed
 or distributed through the Mac App Store.

@@ -104,6 +104,7 @@ final class AppModel {
         }
         UserDefaults.standard.removeObject(forKey: Key.savedLPM)
         installTerminationHandlers()
+        restoreWatchdog()
         atgLog("Paella started\(dryRun ? " in DRY-RUN mode (no signals, taskpolicy or pmset)" : "")")
         loop = Task { [weak self] in
             while !Task.isCancelled {
@@ -299,16 +300,38 @@ final class AppModel {
             }
             do {
                 try LaunchAgent.install(executable: exe)
+                UserDefaults.standard.set(true, forKey: Key.watchdogWanted)
                 // launchd now starts its own instance; hand over to it.
                 if !LaunchAgent.isLaunchedByAgent { NSApp.terminate(nil) }
             } catch {
                 message = String(localized: "Error al instalar el vigilante: \(error.localizedDescription)")
             }
         } else {
+            UserDefaults.standard.set(false, forKey: Key.watchdogWanted)
             // Booting out our own job would SIGTERM us; just remove the plist then (it is gone at next login).
             if LaunchAgent.isLaunchedByAgent { try? FileManager.default.removeItem(at: LaunchAgent.plistURL) } else { LaunchAgent.uninstall() }
         }
         watchdogInstalled = LaunchAgent.isInstalled
+    }
+
+    /// `brew upgrade` runs the cask's `uninstall launchctl:`, which boots out the agent and deletes its
+    /// plist, then reopens the app outside launchd. So the choice lives in UserDefaults, and an instance
+    /// not started by the agent re-arms it and hands over, as the toggle does.
+    private func restoreWatchdog() {
+        let defaults = UserDefaults.standard
+        if defaults.object(forKey: Key.watchdogWanted) == nil { // installs from before this key existed
+            defaults.set(LaunchAgent.isInstalled, forKey: Key.watchdogWanted)
+        }
+        #if DEBUG
+        return // never hand a debugging session over to launchd
+        #else
+        // Only when the agent is gone or already points here: another copy (a dev build) must not take it over.
+        guard defaults.bool(forKey: Key.watchdogWanted), !dryRun, !LaunchAgent.isLaunchedByAgent,
+              Bundle.main.bundlePath.hasSuffix(".app"),
+              LaunchAgent.program.map({ $0 == Bundle.main.executablePath }) ?? true else { return }
+        atgLog("watchdog wanted but not running under launchd: re-arming it")
+        DispatchQueue.main.async { [weak self] in self?.setWatchdog(true) }
+        #endif
     }
 
     var launchAtLogin: Bool {

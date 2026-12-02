@@ -84,6 +84,10 @@ public enum LaunchAgent {
     static var domain: String { "gui/\(getuid())" }
 
     public static var isInstalled: Bool { FileManager.default.fileExists(atPath: url.path) }
+    /// The executable the installed agent launches, nil when there is no agent plist.
+    public static var program: String? {
+        (NSDictionary(contentsOf: url)?["ProgramArguments"] as? [String])?.first
+    }
     /// True when this process was started by the watchdog job.
     public static var isLaunchedByAgent: Bool { ProcessInfo.processInfo.environment["XPC_SERVICE_NAME"] == label }
 

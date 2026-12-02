@@ -4,6 +4,7 @@ import AppKit
 /// UserDefaults keys and defaults; views bind the same keys with @AppStorage.
 enum Key {
     static let enabled = "enabled"
+    static let watchdogWanted = "watchdogWanted" // the user's choice; the LaunchAgent plist can vanish (brew upgrade)
     static let target = "targetTemperature"
     static let dutyMin = "dutyMin"
     static let leaveFrontmost = "leaveFrontmostAlone"
