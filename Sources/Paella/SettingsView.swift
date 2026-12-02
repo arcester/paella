@@ -25,6 +25,7 @@ private struct GeneralSettings: View {
     @AppStorage(Key.gameLowPriority) private var gameLowPriority = false
     @AppStorage(Key.eCoresFirst) private var eCoresFirst = true
     @AppStorage(Key.lpmFallback) private var lpmFallback = false
+    @AppStorage(Key.dutyMin) private var dutyMin = 0.3
 
     /// "1.0.2 (a12a15f)": the commit comes from scripts/bundle.sh; a "+" marks uncommitted changes.
     private static let version: String = {
@@ -74,6 +75,17 @@ private struct GeneralSettings: View {
                 Toggle(isOn: $eCoresFirst) {
                     Text("Usar primero los núcleos de eficiencia")
                     Text("\(tempDelta(2)) antes del objetivo, los procesos pesados pasan a los núcleos de eficiencia. Enfría mucho antes de tener que pausarlos.")
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    LabeledContent {
+                        Text(percent(clamp(dutyMin, 0.1...1))).monospacedDigit().foregroundStyle(.secondary)
+                    } label: {
+                        Text("Ciclo de trabajo mínimo")
+                        Text(dutyMin >= 0.999
+                             ? String(localized: "Los procesos nunca se pausan; solo se pasan a los núcleos de eficiencia.")
+                             : String(localized: "Un proceso limitado funcionará al menos el \(percent(dutyMin)) del tiempo: como mucho \(dec(1 / dutyMin)) veces más lento."))
+                    }
+                    Slider(value: snapped($dutyMin, 0.1...1, 0.05), in: 0.1...1).labelsHidden()
                 }
                 Toggle(isOn: $lpmFallback) {
                     Text("Modo de bajo consumo como último recurso")

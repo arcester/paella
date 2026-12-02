@@ -93,6 +93,9 @@ func temp(_ celsius: Double, _ digits: Int = 0) -> String {
     "\(dec(displayTemp(celsius), digits)) \(TempUnit.symbol)"
 }
 
+/// Compact absolute temperature for the menu: "72°" / "162°".
+func degrees(_ celsius: Double, _ digits: Int = 0) -> String { "\(dec(displayTemp(celsius), digits))°" }
+
 /// A temperature difference for display: 2 °C → "4 °F" (no +32 offset).
 func tempDelta(_ celsius: Double) -> String {
     "\(dec(TempUnit.fahrenheit ? celsius * 9 / 5 : celsius, 0)) \(TempUnit.symbol)"
