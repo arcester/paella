@@ -325,8 +325,10 @@ final class AppModel {
         #if DEBUG
         return // never hand a debugging session over to launchd
         #else
+        // Only when the agent is gone or already points here: another copy (a dev build) must not take it over.
         guard defaults.bool(forKey: Key.watchdogWanted), !dryRun, !LaunchAgent.isLaunchedByAgent,
-              Bundle.main.bundlePath.hasSuffix(".app") else { return }
+              Bundle.main.bundlePath.hasSuffix(".app"),
+              LaunchAgent.program.map({ $0 == Bundle.main.executablePath }) ?? true else { return }
         atgLog("watchdog wanted but not running under launchd: re-arming it")
         DispatchQueue.main.async { [weak self] in self?.setWatchdog(true) }
         #endif
