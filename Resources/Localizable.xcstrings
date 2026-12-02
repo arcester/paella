@@ -67,6 +67,58 @@
     "%@ W": {
       "shouldTranslate": false
     },
+    "%@ antes del objetivo, el juego pasa a los núcleos de eficiencia (sin pausarlo) y vuelve a los de rendimiento cuando baja %@ por debajo. Se calienta menos, pero pierde fps; si notas tirones, desactívalo.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ vor dem Zielwert wechselt das Spiel auf die Effizienzkerne (ohne Pause) und zurück auf die Leistungskerne, sobald es %2$@ darunter fällt. Es wird weniger heiß, verliert aber fps; wenn es ruckelt, schalte das aus."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ before the target, the game moves to the efficiency cores (without pausing it) and back to the performance cores once it drops %2$@ below. It runs cooler but loses fps; if it stutters, turn this off."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ antes del objetivo, el juego pasa a los núcleos de eficiencia (sin pausarlo) y vuelve a los de rendimiento cuando baja %2$@ por debajo. Se calienta menos, pero pierde fps; si notas tirones, desactívalo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ avant l’objectif, le jeu passe sur les cœurs d’efficacité (sans pause) et revient sur les cœurs de performance quand la température descend %2$@ en dessous. Il chauffe moins mais perd des images par seconde ; s’il saccade, désactivez cette option."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ prima dell’obiettivo, il gioco passa ai core di efficienza (senza pause) e torna ai core di prestazioni quando scende %2$@ sotto. Si scalda meno ma perde fps; se scatta, disattivalo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標の%1$@手前でゲームを（一時停止せずに）高効率コアに移し、目標を%2$@下回ると高性能コアに戻します。発熱は減りますがfpsは落ちます。カクつく場合はオフにしてください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ antes da meta, o jogo passa para os núcleos de eficiência (sem pausar) e volta aos de desempenho quando cai %2$@ abaixo. Esquenta menos, mas perde fps; se travar, desative."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在达到目标前 %1$@，游戏会移到能效核心（不暂停），降到目标以下 %2$@ 后再移回性能核心。发热更少，但会掉帧；如果卡顿，请关闭此项。"
+          }
+        }
+      }
+    },
     "%@ antes del objetivo, los procesos pesados pasan a los núcleos de eficiencia. Enfría mucho antes de tener que pausarlos.": {
       "localizations": {
         "de": {
@@ -535,6 +587,58 @@
         }
       }
     },
+    "Al calentarse, el juego pasa a los núcleos de eficiencia; si notas tirones, desactívalo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei Hitze wechselt das Spiel auf die Effizienzkerne; wenn es ruckelt, schalte das aus"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When hot, the game moves to the efficiency cores; if it stutters, turn this off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al calentarse, el juego pasa a los núcleos de eficiencia; si notas tirones, desactívalo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En cas de chauffe, le jeu passe sur les cœurs d’efficacité ; s’il saccade, désactivez cette option"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando si scalda, il gioco passa ai core di efficienza; se scatta, disattivalo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高温時はゲームを高効率コアに移します。カクつく場合はオフにしてください"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ao esquentar, o jogo passa para os núcleos de eficiência; se travar, desative"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发热时游戏会移到能效核心；如果卡顿，请关闭此项"
+          }
+        }
+      }
+    },
     "Al límite": {
       "localizations": {
         "de": {
@@ -739,6 +843,110 @@
           "stringUnit": {
             "state": "translated",
             "value": "高级"
+          }
+        }
+      }
+    },
+    "Bajar prioridad": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Priorität senken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower priority"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bajar prioridad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baisser la priorité"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbassa priorità"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "優先度を下げる"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baixar prioridade"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "降低优先级"
+          }
+        }
+      }
+    },
+    "Bajar prioridad del juego": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiel niedriger priorisieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower the game’s priority"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bajar prioridad del juego"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baisser la priorité du jeu"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbassa la priorità del gioco"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームの優先度を下げる"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baixar a prioridade do jogo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "降低游戏优先级"
           }
         }
       }
@@ -1679,106 +1887,54 @@
         }
       }
     },
-    "Eficiencia al calentarse": {
+    "El juego en primer plano nunca se pausa": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effizienz bei Hitze"
+            "value": "Das Spiel im Vordergrund wird nie pausiert"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Efficiency when hot"
+            "value": "The frontmost game is never paused"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eficiencia al calentarse"
+            "value": "El juego en primer plano nunca se pausa"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Efficacité en cas de chauffe"
+            "value": "Le jeu au premier plan n’est jamais mis en pause"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Efficienza quando si scalda"
+            "value": "Il gioco in primo piano non viene mai messo in pausa"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "高温時は高効率"
+            "value": "最前面のゲームは一時停止されません"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eficiência ao esquentar"
+            "value": "O jogo em primeiro plano nunca é pausado"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "发热时用能效核心"
-          }
-        }
-      }
-    },
-    "Eficiencia siempre": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Immer Effizienz"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Always efficiency"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eficiencia siempre"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toujours efficacité"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sempre efficienza"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "常に高効率"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sempre eficiência"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "始终用能效核心"
+            "value": "前台游戏永远不会被暂停"
           }
         }
       }
@@ -1883,58 +2039,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "守护进程需要打包后的应用（scripts/bundle.sh）。"
-          }
-        }
-      }
-    },
-    "En los núcleos de eficiencia el juego se calienta mucho menos, pero suele perder bastantes fps. «Al calentarse» lo pasa a ellos %@ antes del objetivo y lo devuelve a los de rendimiento cuando baja %@ por debajo.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auf den Effizienzkernen wird das Spiel viel weniger heiß, verliert aber meist deutlich an fps. „Bei Hitze“ verschiebt es %1$@ vor dem Zielwert dorthin und zurück auf die Leistungskerne, sobald es %2$@ darunter fällt."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On the efficiency cores the game runs much cooler but usually loses a lot of fps. “When hot” moves it there %1$@ before the target and back to the performance cores once it drops %2$@ below."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En los núcleos de eficiencia el juego se calienta mucho menos, pero suele perder bastantes fps. «Al calentarse» lo pasa a ellos %1$@ antes del objetivo y lo devuelve a los de rendimiento cuando baja %2$@ por debajo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sur les cœurs d’efficacité, le jeu chauffe beaucoup moins mais perd souvent beaucoup d’images par seconde. « En cas de chauffe » l’y place %1$@ avant l’objectif et le remet sur les cœurs de performance quand la température descend %2$@ en dessous."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sui core di efficienza il gioco si scalda molto meno, ma di solito perde parecchi fps. «Quando si scalda» lo sposta lì %1$@ prima dell’obiettivo e lo riporta sui core di prestazioni quando scende %2$@ sotto."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "高効率コアではゲームの発熱は大きく下がりますが、fpsもかなり落ちることが多いです。「高温時」は目標の%1$@手前で高効率コアに移し、目標を%2$@下回ると高性能コアに戻します。"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nos núcleos de eficiência o jogo esquenta muito menos, mas costuma perder bastante fps. “Ao esquentar” o move para eles %1$@ antes da meta e o devolve aos de desempenho quando cai %2$@ abaixo."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在能效核心上游戏发热会大幅降低，但通常会掉不少帧。“发热时”会在达到目标前 %1$@ 将其移到能效核心，降到目标以下 %2$@ 后再移回性能核心。"
           }
         }
       }
@@ -4493,58 +4597,6 @@
         }
       }
     },
-    "Núcleos del juego": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kerne für das Spiel"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Game cores"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Núcleos del juego"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cœurs du jeu"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Core del gioco"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ゲームのコア"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Núcleos do jogo"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "游戏使用的核心"
-          }
-        }
-      }
-    },
     "Objetivo": {
       "localizations": {
         "de": {
@@ -5480,58 +5532,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "哪些温度传感器计入芯片最高温度。"
-          }
-        }
-      }
-    },
-    "Rendimiento": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leistung"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Performance"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rendimiento"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Performance"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prestazioni"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "高性能"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desempenho"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "性能"
           }
         }
       }

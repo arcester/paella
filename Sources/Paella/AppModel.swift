@@ -209,16 +209,10 @@ final class AppModel {
                          pids: TargetSelector.family(of: app.processIdentifier, parents: parents), isGame: game)
     }
 
-    /// Game mode's core choice for the game itself. "hot" uses the same hysteresis as stage 1:
-    /// E-cores from 2 °C below the target until 3 °C below it, performance cores otherwise.
+    /// "Bajar prioridad del juego": the game itself goes to the E-cores (never paused) with the same
+    /// hysteresis as stage 1, from 2 °C below the target until 3 °C below it.
     private func gameOnECores(_ groups: [TargetGroup], front: Frontmost?, settings s: Settings, warm: Bool, cool: Bool) -> Set<ProcessKey> {
-        guard let front, front.isGame else { return [] }
-        let on = switch s.gameCores {
-        case "efficiency": true
-        case "hot": warm || (!gameDemoted.isEmpty && !cool)
-        default: false
-        }
-        guard on else { return [] }
+        guard let front, front.isGame, s.gameLowPriority, warm || (!gameDemoted.isEmpty && !cool) else { return [] }
         return Set(groups.filter(front.contains).flatMap { $0.members.map(\.key) })
     }
 
