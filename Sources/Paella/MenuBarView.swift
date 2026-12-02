@@ -153,6 +153,8 @@ struct MenuBarView: View {
     @AppStorage(Key.dutyMin) private var dutyMin = 0.3
     @AppStorage(Key.period) private var period = 0.2
     @AppStorage(Key.eCoresFirst) private var eCoresFirst = true
+    @AppStorage(Key.gameMode) private var gameMode = true
+    @AppStorage(Key.gameLowPriority) private var gameLowPriority = false
     @AppStorage(Key.autoRefresh) private var autoRefresh = true
     @AppStorage(Key.tempUnit) private var tempUnit = "auto" // re-renders when the unit changes
     @State private var menuWindow: NSWindow?
@@ -219,6 +221,16 @@ struct MenuBarView: View {
                     Divider()
                     LabeledSlider(title: "Ciclo de trabajo mínimo", value: $dutyMin, range: 0.1...1, step: 0.05,
                                   format: { "\(Int(($0 * 100).rounded())) %" }, caption: dutyCaption, info: dutyInfo)
+                    Divider()
+                    HStack {
+                        Toggle("Modo juego", isOn: $gameMode)
+                            .help("El juego en primer plano nunca se pausa")
+                        Spacer()
+                        Toggle("Bajar prioridad", isOn: $gameLowPriority)
+                            .disabled(!gameMode)
+                            .help("Al calentarse, el juego pasa a los núcleos de eficiencia; si notas tirones, desactívalo")
+                    }
+                    .toggleStyle(.switch).controlSize(.mini).font(.caption)
                 }
                 .opacity(enabled ? 1 : 0)
                 .allowsHitTesting(enabled)

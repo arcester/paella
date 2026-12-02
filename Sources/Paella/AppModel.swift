@@ -68,6 +68,8 @@ final class AppModel {
     private let monitor = ProcessMonitor()
     private let cycler: DutyCycler
     private var activeGroups: Set<String> = []
+    /// The frontmost game's processes while game mode keeps them on the E-cores (never paused).
+    private var gameDemoted: Set<ProcessKey> = []
     private var signalSources: [DispatchSourceSignal] = []
     private var loop: Task<Void, Never>?
     private var shutDown = false
@@ -175,7 +177,8 @@ final class AppModel {
         duty = output.duty
         let keys = throttling ? Set(targets.flatMap { $0.members.map(\.key) }) : []
         activeGroups = throttling ? Set(targets.map(\.key)) : []
-        cycler.apply(targets: keys, demote: s.eCoresFirst ? keys : [], duty: duty, period: s.period)
+        gameDemoted = gameOnECores(groups, front: front, settings: s, warm: warm, cool: cool)
+        cycler.apply(targets: keys, demote: (s.eCoresFirst ? keys : []).union(gameDemoted), duty: duty, period: s.period)
         if throttling, !targets.isEmpty {
             atgLog(String(format: "die %.1f smoothed %.1f target %.0f duty %.0f%% → %@", sample.dieMax, sample.dieSmoothed, s.target,
                           duty * 100, targets.map { String(format: "%@ (%.0f%% CPU)", $0.name, $0.cpu * 100) }.joined(separator: ", ")))
@@ -204,6 +207,13 @@ final class AppModel {
         guard let app, s.leaveFrontmost || game, app.processIdentifier != getpid() else { return nil }
         return Frontmost(bundlePath: app.bundleURL?.path,
                          pids: TargetSelector.family(of: app.processIdentifier, parents: parents), isGame: game)
+    }
+
+    /// "Bajar prioridad del juego": the game itself goes to the E-cores (never paused) with the same
+    /// hysteresis as stage 1, from 2 °C below the target until 3 °C below it.
+    private func gameOnECores(_ groups: [TargetGroup], front: Frontmost?, settings s: Settings, warm: Bool, cool: Bool) -> Set<ProcessKey> {
+        guard let front, front.isGame, s.gameLowPriority, warm || (!gameDemoted.isEmpty && !cool) else { return [] }
+        return Set(groups.filter(front.contains).flatMap { $0.members.map(\.key) })
     }
 
     private func updateMonitored(_ groups: [TargetGroup], settings s: Settings, frontmost: Frontmost?) {
@@ -271,6 +281,7 @@ final class AppModel {
 
     private func stopThrottling() {
         cycler.resumeAll()
+        gameDemoted = []
         throttling = false
         duty = 1
         activeGroups = []
@@ -309,7 +320,7 @@ final class AppModel {
         targets.removeAll { $0.key == group.key }
         activeGroups.remove(group.key)
         let remaining = Set(targets.flatMap { $0.members.map(\.key) })
-        cycler.apply(targets: throttling ? remaining : [], demote: s.eCoresFirst && throttling ? remaining : [],
+        cycler.apply(targets: throttling ? remaining : [], demote: (s.eCoresFirst && throttling ? remaining : []).union(gameDemoted),
                      duty: duty, period: s.period)
     }
 

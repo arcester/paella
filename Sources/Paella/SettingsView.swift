@@ -22,6 +22,7 @@ private struct GeneralSettings: View {
     @AppStorage(Key.appearance) private var appearance = "system"
     @AppStorage(Key.leaveFrontmost) private var leaveFrontmost = true
     @AppStorage(Key.gameMode) private var gameMode = true
+    @AppStorage(Key.gameLowPriority) private var gameLowPriority = false
     @AppStorage(Key.eCoresFirst) private var eCoresFirst = true
     @AppStorage(Key.lpmFallback) private var lpmFallback = false
 
@@ -65,6 +66,11 @@ private struct GeneralSettings: View {
                     Text("Modo juego")
                     Text("Si la app en primer plano es un juego o está a pantalla completa, ni ella ni los procesos de los que depende (Wine, Steam) se pausan nunca, aunque la opción anterior esté desactivada. Si el calor no baja, el Modo de bajo consumo (si está activado) entra a los 30 s en vez de a los 3 min.")
                 }
+                Toggle(isOn: $gameLowPriority) {
+                    Text("Bajar prioridad del juego")
+                    Text("\(tempDelta(2)) antes del objetivo, el juego pasa a los núcleos de eficiencia (sin pausarlo) y vuelve a los de rendimiento cuando baja \(tempDelta(3)) por debajo. Se calienta menos, pero pierde fps; si notas tirones, desactívalo.")
+                }
+                .disabled(!gameMode)
                 Toggle(isOn: $eCoresFirst) {
                     Text("Usar primero los núcleos de eficiencia")
                     Text("\(tempDelta(2)) antes del objetivo, los procesos pesados pasan a los núcleos de eficiencia. Enfría mucho antes de tener que pausarlos.")

@@ -67,6 +67,58 @@
     "%@ W": {
       "shouldTranslate": false
     },
+    "%@ antes del objetivo, el juego pasa a los núcleos de eficiencia (sin pausarlo) y vuelve a los de rendimiento cuando baja %@ por debajo. Se calienta menos, pero pierde fps; si notas tirones, desactívalo.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ vor dem Zielwert wechselt das Spiel auf die Effizienzkerne (ohne Pause) und zurück auf die Leistungskerne, sobald es %2$@ darunter fällt. Es wird weniger heiß, verliert aber fps; wenn es ruckelt, schalte das aus."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ before the target, the game moves to the efficiency cores (without pausing it) and back to the performance cores once it drops %2$@ below. It runs cooler but loses fps; if it stutters, turn this off."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ antes del objetivo, el juego pasa a los núcleos de eficiencia (sin pausarlo) y vuelve a los de rendimiento cuando baja %2$@ por debajo. Se calienta menos, pero pierde fps; si notas tirones, desactívalo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ avant l’objectif, le jeu passe sur les cœurs d’efficacité (sans pause) et revient sur les cœurs de performance quand la température descend %2$@ en dessous. Il chauffe moins mais perd des images par seconde ; s’il saccade, désactivez cette option."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ prima dell’obiettivo, il gioco passa ai core di efficienza (senza pause) e torna ai core di prestazioni quando scende %2$@ sotto. Si scalda meno ma perde fps; se scatta, disattivalo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標の%1$@手前でゲームを（一時停止せずに）高効率コアに移し、目標を%2$@下回ると高性能コアに戻します。発熱は減りますがfpsは落ちます。カクつく場合はオフにしてください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ antes da meta, o jogo passa para os núcleos de eficiência (sem pausar) e volta aos de desempenho quando cai %2$@ abaixo. Esquenta menos, mas perde fps; se travar, desative."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在达到目标前 %1$@，游戏会移到能效核心（不暂停），降到目标以下 %2$@ 后再移回性能核心。发热更少，但会掉帧；如果卡顿，请关闭此项。"
+          }
+        }
+      }
+    },
     "%@ antes del objetivo, los procesos pesados pasan a los núcleos de eficiencia. Enfría mucho antes de tener que pausarlos.": {
       "localizations": {
         "de": {
@@ -535,6 +587,58 @@
         }
       }
     },
+    "Al calentarse, el juego pasa a los núcleos de eficiencia; si notas tirones, desactívalo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei Hitze wechselt das Spiel auf die Effizienzkerne; wenn es ruckelt, schalte das aus"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When hot, the game moves to the efficiency cores; if it stutters, turn this off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al calentarse, el juego pasa a los núcleos de eficiencia; si notas tirones, desactívalo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En cas de chauffe, le jeu passe sur les cœurs d’efficacité ; s’il saccade, désactivez cette option"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando si scalda, il gioco passa ai core di efficienza; se scatta, disattivalo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高温時はゲームを高効率コアに移します。カクつく場合はオフにしてください"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ao esquentar, o jogo passa para os núcleos de eficiência; se travar, desative"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发热时游戏会移到能效核心；如果卡顿，请关闭此项"
+          }
+        }
+      }
+    },
     "Al límite": {
       "localizations": {
         "de": {
@@ -739,6 +843,110 @@
           "stringUnit": {
             "state": "translated",
             "value": "高级"
+          }
+        }
+      }
+    },
+    "Bajar prioridad": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Priorität senken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower priority"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bajar prioridad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baisser la priorité"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbassa priorità"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "優先度を下げる"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baixar prioridade"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "降低优先级"
+          }
+        }
+      }
+    },
+    "Bajar prioridad del juego": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiel niedriger priorisieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower the game’s priority"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bajar prioridad del juego"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baisser la priorité du jeu"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbassa la priorità del gioco"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームの優先度を下げる"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baixar a prioridade do jogo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "降低游戏优先级"
           }
         }
       }
@@ -1675,6 +1883,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "每个暂停与恢复周期的时长"
+          }
+        }
+      }
+    },
+    "El juego en primer plano nunca se pausa": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Spiel im Vordergrund wird nie pausiert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The frontmost game is never paused"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El juego en primer plano nunca se pausa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le jeu au premier plan n’est jamais mis en pause"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il gioco in primo piano non viene mai messo in pausa"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最前面のゲームは一時停止されません"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O jogo em primeiro plano nunca é pausado"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前台游戏永远不会被暂停"
           }
         }
       }
