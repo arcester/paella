@@ -25,6 +25,13 @@ private struct GeneralSettings: View {
     @AppStorage(Key.eCoresFirst) private var eCoresFirst = true
     @AppStorage(Key.lpmFallback) private var lpmFallback = false
 
+    /// "1.0.2 (a12a15f)": the commit comes from scripts/bundle.sh; a "+" marks uncommitted changes.
+    private static let version: String = {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let v = info["CFBundleShortVersionString"] as? String ?? "dev"
+        return (info["PaellaCommit"] as? String).map { "\(v) (\($0))" } ?? v
+    }()
+
     var body: some View {
         Form {
             Section("Inicio") {
@@ -69,6 +76,9 @@ private struct GeneralSettings: View {
                          : String(localized: "Necesita el permiso de la pestaña Permisos."))
                 }
                 .disabled(!model.sudoersInstalled)
+            }
+            Section {
+                LabeledContent("Versión", value: Self.version)
             }
             if let m = model.message { Text(m).foregroundStyle(.secondary) }
         }
