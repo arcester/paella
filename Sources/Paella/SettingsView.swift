@@ -21,6 +21,7 @@ private struct GeneralSettings: View {
     @AppStorage(Key.tempUnit) private var tempUnit = "auto"
     @AppStorage(Key.appearance) private var appearance = "system"
     @AppStorage(Key.leaveFrontmost) private var leaveFrontmost = true
+    @AppStorage(Key.gameMode) private var gameMode = true
     @AppStorage(Key.eCoresFirst) private var eCoresFirst = true
     @AppStorage(Key.lpmFallback) private var lpmFallback = false
 
@@ -52,6 +53,10 @@ private struct GeneralSettings: View {
                 Toggle(isOn: $leaveFrontmost) {
                     Text("No limitar la app en primer plano")
                     Text("La app que estás usando nunca se limita, aunque sea la que más exige.")
+                }
+                Toggle(isOn: $gameMode) {
+                    Text("Modo juego")
+                    Text("Si la app en primer plano es un juego o está a pantalla completa, ni ella ni los procesos de los que depende (Wine, Steam) se pausan nunca, aunque la opción anterior esté desactivada. Si el calor no baja, el Modo de bajo consumo (si está activado) entra a los 30 s en vez de a los 3 min.")
                 }
                 Toggle(isOn: $eCoresFirst) {
                     Text("Usar primero los núcleos de eficiencia")

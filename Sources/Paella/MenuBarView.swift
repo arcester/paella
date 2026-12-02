@@ -175,6 +175,10 @@ struct MenuBarView: View {
         HStack {
             Text("Paella").font(.title3.weight(.semibold))
             if model.dryRun { Text("SIMULACIÓN").font(.caption.bold()).foregroundStyle(.orange) }
+            if let game = model.gameName {
+                Label("Modo juego", systemImage: "gamecontroller.fill").font(.caption.bold()).foregroundStyle(.blue)
+                    .help(Text("\(game) no se pausa nunca"))
+            }
             Spacer()
             HStack(spacing: 14) {
                 ToolbarButton(symbol: "gearshape", help: "Ajustes…") {

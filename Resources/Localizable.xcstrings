@@ -119,6 +119,58 @@
         }
       }
     },
+    "%@ no se pausa nunca": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wird nie pausiert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is never paused"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no se pausa nunca"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n’est jamais mis en pause"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ non viene mai messo in pausa"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は一時停止されません"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nunca é pausado"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 永远不会被暂停"
+          }
+        }
+      }
+    },
     "%lld %% de núcleo": {
       "localizations": {
         "de": {
@@ -3453,6 +3505,58 @@
         }
       }
     },
+    "Modo juego": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielmodus"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game mode"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo juego"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode jeu"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modalità gioco"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームモード"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo de jogo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏模式"
+          }
+        }
+      }
+    },
     "Mostrar la potencia debajo": {
       "localizations": {
         "de": {
@@ -5584,6 +5688,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "关闭后，查看期间列表不会变化。"
+          }
+        }
+      }
+    },
+    "Si la app en primer plano es un juego o está a pantalla completa, ni ella ni los procesos de los que depende (Wine, Steam) se pausan nunca, aunque la opción anterior esté desactivada. Si el calor no baja, el Modo de bajo consumo (si está activado) entra a los 30 s en vez de a los 3 min.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ist die App im Vordergrund ein Spiel oder im Vollbild, werden weder sie noch die Prozesse, von denen sie abhängt (Wine, Steam), je pausiert, auch wenn die vorige Option aus ist. Sinkt die Temperatur nicht, greift der Stromsparmodus (falls aktiviert) nach 30 s statt nach 3 min."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the frontmost app is a game or is full screen, neither it nor the processes it depends on (Wine, Steam) are ever paused, even if the option above is off. If the heat doesn’t drop, Low Power Mode (if enabled) kicks in after 30 s instead of 3 min."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si la app en primer plano es un juego o está a pantalla completa, ni ella ni los procesos de los que depende (Wine, Steam) se pausan nunca, aunque la opción anterior esté desactivada. Si el calor no baja, el Modo de bajo consumo (si está activado) entra a los 30 s en vez de a los 3 min."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si l’app au premier plan est un jeu ou est en plein écran, ni elle ni les processus dont elle dépend (Wine, Steam) ne sont jamais mis en pause, même si l’option précédente est désactivée. Si la chaleur ne baisse pas, le mode Économie d’énergie (s’il est activé) s’enclenche après 30 s au lieu de 3 min."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se l’app in primo piano è un gioco o è a schermo intero, né lei né i processi da cui dipende (Wine, Steam) vengono mai messi in pausa, anche se l’opzione precedente è disattivata. Se il calore non scende, la Modalità Risparmio energetico (se attivata) interviene dopo 30 s invece di 3 min."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最前面のアプリがゲームまたはフルスクリーンの場合、そのアプリと依存するプロセス（Wine、Steam）は、上のオプションがオフでも一時停止されません。温度が下がらない場合、低電力モード（有効な場合）が3分ではなく30秒で作動します。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se o app em primeiro plano for um jogo ou estiver em tela cheia, nem ele nem os processos de que depende (Wine, Steam) são pausados, mesmo com a opção anterior desativada. Se o calor não baixar, o Modo de Pouca Energia (se ativado) entra após 30 s em vez de 3 min."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果前台应用是游戏或处于全屏状态，即使上一个选项已关闭，它及其依赖的进程（Wine、Steam）也永远不会被暂停。如果温度不降，低电量模式（如已启用）会在 30 秒而不是 3 分钟后启动。"
           }
         }
       }
