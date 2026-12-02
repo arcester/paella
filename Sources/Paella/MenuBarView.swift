@@ -70,8 +70,12 @@ extension NSImage {
         let font = NSFont.monospacedDigitSystemFont(ofSize: lines.count > 1 ? 11.5 : 13, weight: weight)
         let measure: [NSAttributedString.Key: Any] = [.font: font]
         let sizes = lines.map { ($0 as NSString).size(withAttributes: measure) }
-        // Width as if each number had ≥2 integer digits, so "9,8 W" → "10,2 W" doesn't resize the status item.
-        let padded = lines.map { $0.prefix(while: \.isNumber).count == 1 ? "0" + $0 : $0 } // values lead each line
+        // Width as if each number had a minimum count of integer digits, so "9,8 W" → "10,2 W" or "99 °F" → "100 °F"
+        // doesn't resize the status item. °F idles around 100, so it reserves 3 digits; °C and W reserve 2.
+        let padded = lines.map { line -> String in // values lead each line
+            let digits = line.prefix(while: \.isNumber).count, minDigits = line.contains("°F") ? 3 : 2
+            return digits > 0 && digits < minDigits ? String(repeating: "0", count: minDigits - digits) + line : line
+        }
         let textWidth = ceil(padded.map { ($0 as NSString).size(withAttributes: measure).width }.max() ?? 0)
         let height: CGFloat = 22, gap: CGFloat = 3, dotSize: CGFloat = 7
         let panWidth = pan ? paellaTemplate.size.width : 0
