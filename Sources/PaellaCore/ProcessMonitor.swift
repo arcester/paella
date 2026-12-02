@@ -75,6 +75,9 @@ public struct ProcessSample: Sendable, Identifiable {
 public struct ProcessScan: Sendable {
     public let samples: [ProcessSample]
     public let gpuAvailable: Bool
+    /// Parent PID of every process of this user, idle ones included, so a process tree can be
+    /// followed through members the samples leave out.
+    public let parents: [Int32: Int32]
 }
 
 /// Samples per-process CPU (rusage deltas) and GPU (IORegistry AGX user-client GPU time) every call.
@@ -95,10 +98,12 @@ public actor ProcessMonitor {
         let gpuTimes = Self.gpuTimesByPid()
         var cpu: [ProcessKey: UInt64] = [:], gpu: [ProcessKey: UInt64] = [:]
         var samples: [ProcessSample] = []
+        var parents: [Int32: Int32] = [:]
         for pid in ProcInfo.allPids() where pid > 0 && pid != me {
             guard let info = ProcInfo.bsdInfo(pid), info.pbi_uid == uid, let ns = ProcInfo.cpuTimeNs(pid) else { continue }
             let key = ProcessKey(pid: pid, start: UInt64(info.pbi_start_tvsec) * 1_000_000 + UInt64(info.pbi_start_tvusec))
             cpu[key] = ns
+            parents[pid] = Int32(truncatingIfNeeded: info.pbi_ppid)
             let g = gpuTimes?[pid]
             if let g { gpu[key] = g }
             guard dt > 0.5 else { continue }
@@ -111,7 +116,7 @@ public actor ProcessMonitor {
         }
         lastCPU = cpu
         lastGPU = gpu
-        return ProcessScan(samples: samples, gpuAvailable: gpuTimes != nil)
+        return ProcessScan(samples: samples, gpuAvailable: gpuTimes != nil, parents: parents)
     }
 
     /// Accumulated GPU nanoseconds per PID from the AGX user clients under IOAccelerator,
@@ -169,6 +174,10 @@ public struct SelectionPolicy: Sendable {
     public var knownGPUProcesses: [String] = []
     public var gpuAvailable = true
     public var excludedBundlePaths: [String] = [] // frontmost app, this app
+    /// The frontmost app's process and its descendants. Matched by PID because many games run outside
+    /// any .app bundle (Minecraft's java, Wine/CrossOver/Whisky, plain Steam binaries), so a bundle path
+    /// alone never matches them. A group with any of these PIDs is left alone as a whole.
+    public var excludedPIDs: Set<Int32> = []
     public var activeGroups: Set<String> = []
     public init() {}
 }
@@ -202,6 +211,22 @@ public enum TargetSelector {
         listed(g.name, in: list) || g.members.contains { listed($0.name, in: list) }
     }
 
+    /// True if one of the group's processes has one of `pids`.
+    public static func contains(_ g: TargetGroup, anyOf pids: Set<Int32>) -> Bool {
+        !pids.isEmpty && g.members.contains { pids.contains($0.key.pid) }
+    }
+
+    /// `root` and all its descendants, following `parents` (pid → parent pid).
+    public static func family(of root: Int32, parents: [Int32: Int32]) -> Set<Int32> {
+        var children: [Int32: [Int32]] = [:]
+        for (pid, ppid) in parents where pid != ppid { children[ppid, default: []].append(pid) }
+        var out: Set<Int32> = [root], stack = [root]
+        while let pid = stack.popLast() {
+            for c in children[pid] ?? [] where out.insert(c).inserted { stack.append(c) }
+        }
+        return out
+    }
+
     /// All sampled processes grouped by app, most demanding first.
     public static func groups(_ samples: [ProcessSample]) -> [TargetGroup] {
         Dictionary(grouping: samples) { group(for: $0).key }.map { key, members in
@@ -212,7 +237,8 @@ public enum TargetSelector {
 
     public static func select(_ groups: [TargetGroup], policy p: SelectionPolicy) -> [TargetGroup] {
         groups.filter { g in
-            if g.isProtected || !g.bundles.isDisjoint(with: p.excludedBundlePaths) || isExcluded(g, by: p.exclusions) { return false }
+            if g.isProtected || !g.bundles.isDisjoint(with: p.excludedBundlePaths) || contains(g, anyOf: p.excludedPIDs)
+                || isExcluded(g, by: p.exclusions) { return false }
             // Sticky: a limited (and E-core-demoted) group is starved, so its measured usage says
             // nothing about its demand. It stays a target until limiting ends.
             if p.activeGroups.contains(g.key) { return true }

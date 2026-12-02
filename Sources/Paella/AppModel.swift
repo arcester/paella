@@ -51,10 +51,12 @@ final class AppModel {
         }
     }
     private var frozenKeys: [String]?
-    private var lastScan: (groups: [TargetGroup], settings: Settings, frontmost: String?)?
+    private var lastScan: (groups: [TargetGroup], settings: Settings, frontmost: Frontmost?)?
     private var usage = UsageAverager(retention: Limits.listWindow.upperBound * 60 + Limits.listSmoothing.upperBound)
     private(set) var throttling = false
     private(set) var duty = 1.0
+    /// Name of the frontmost game while game mode is on for it; nil otherwise.
+    private(set) var gameName: String?
     private(set) var gpuAvailable = true
     private(set) var sudoersInstalled = PrivilegeHelper.isInstalled
     private(set) var watchdogInstalled = LaunchAgent.isInstalled
@@ -134,7 +136,7 @@ final class AppModel {
         if history.count > keep { history.removeFirst(history.count - keep) }
 
         let groups = TargetSelector.groups(scan.samples)
-        let front = s.leaveFrontmost ? NSWorkspace.shared.frontmostApplication?.bundleURL?.path : nil
+        let front = frontmost(settings: s, parents: scan.parents)
         defer { updateMonitored(groups, settings: s, frontmost: front) }
 
         guard s.enabled else {
@@ -145,8 +147,12 @@ final class AppModel {
             return
         }
 
+        var config = s.controllerConfig
+        // The game itself is never paused, so if it is the heat source only Low Power Mode is left:
+        // don't make it wait the usual 3 min at the duty floor.
+        if front?.isGame == true { config.lpmEngageAfter = 30 }
         let output = controller.update(temperature: sample.dieSmoothed, now: now,
-                                       systemLowPowerMode: LowPowerMode.isEnabled, config: s.controllerConfig)
+                                       systemLowPowerMode: LowPowerMode.isEnabled, config: config)
         if let lpm = output.lowPowerMode { LowPowerMode.set(lpm, dryRun: dryRun) }
         persistSavedLPM()
 
@@ -157,7 +163,9 @@ final class AppModel {
         policy.knownGPUProcesses = s.knownGPU
         policy.gpuAvailable = scan.gpuAvailable
         policy.activeGroups = activeGroups
-        policy.excludedBundlePaths = [Bundle.main.bundlePath] + (front.map { [$0] } ?? [])
+        policy.excludedBundlePaths = [Bundle.main.bundlePath] + (front?.bundlePath.map { [$0] } ?? [])
+        policy.excludedPIDs = front?.pids ?? []
+        if front?.isGame == true { policy.exclusions += GameDetection.companions }
         targets = TargetSelector.select(groups, policy: policy)
 
         // Stage 1 (E-cores) starts 2 °C below target; duty-cycling starts when the PI asks for < 100 %.
@@ -174,7 +182,31 @@ final class AppModel {
         }
     }
 
-    private func updateMonitored(_ groups: [TargetGroup], settings s: Settings, frontmost: String?) {
+    /// The frontmost app as the selector sees it: left alone when "No limitar la app en primer plano" is on,
+    /// or always when it is a game and game mode is on.
+    struct Frontmost {
+        var bundlePath: String?
+        /// Its process and every descendant.
+        var pids: Set<Int32>
+        var isGame: Bool
+
+        func contains(_ g: TargetGroup) -> Bool {
+            bundlePath.map { g.bundles.contains($0) } == true || TargetSelector.contains(g, anyOf: pids)
+        }
+    }
+
+    private func frontmost(settings s: Settings, parents: [Int32: Int32]) -> Frontmost? {
+        let app = NSWorkspace.shared.frontmostApplication
+        let game = s.gameMode && app.map(GameDetector.isGame) == true
+        let name = game ? app?.localizedName ?? "pid \(app?.processIdentifier ?? 0)" : nil
+        if name != gameName { atgLog(name.map { "game mode on: \($0)" } ?? "game mode off") }
+        gameName = name
+        guard let app, s.leaveFrontmost || game, app.processIdentifier != getpid() else { return nil }
+        return Frontmost(bundlePath: app.bundleURL?.path,
+                         pids: TargetSelector.family(of: app.processIdentifier, parents: parents), isGame: game)
+    }
+
+    private func updateMonitored(_ groups: [TargetGroup], settings s: Settings, frontmost: Frontmost?) {
         lastScan = (groups, s, frontmost)
         usage.record(groups, at: Date())
         recomputeMonitored()
@@ -186,7 +218,7 @@ final class AppModel {
             if g.isProtected { return .system }
             if TargetSelector.isExcluded(g, by: scan.settings.exclusions) { return .unlimited }
             if activeGroups.contains(g.key) { return .limited }
-            if let f = scan.frontmost, g.bundles.contains(f) { return .foreground }
+            if scan.frontmost?.contains(g) == true { return .foreground }
             return .normal
         }
         let s = scan.settings

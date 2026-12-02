@@ -13,6 +13,7 @@
 		B6481E95F245E6FBF037677E /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F7A30D8B3A7D72DDC7D3157 /* AppModel.swift */; };
 		CF6113680C8FEE79E8799F1D /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28F0BA0ED3B348F7521F1EF0 /* MenuBarView.swift */; };
 		02280F2AE248526A2A428A75 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5444F3566E12A3458262568 /* SettingsView.swift */; };
+		6A3E91C04D2B7F5E8C1A2D01 /* GameDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A3E91C04D2B7F5E8C1A2D02 /* GameDetector.swift */; };
 		7F2B7139A6E550757B5240DC /* PaellaCore in Frameworks */ = {isa = PBXBuildFile; productRef = 71EAE8F71F1D9FF6CCA95F35 /* PaellaCore */; };
 		1C430DBB7A80462D009F07B9 /* ThermalControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCC0EBAAE068B1D97629D808 /* ThermalControllerTests.swift */; };
 		C47EFB956CCFA6A5F682FA24 /* TargetSelectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28CBD8FB86924A00E3E028D9 /* TargetSelectorTests.swift */; };
@@ -28,6 +29,7 @@
 		8F7A30D8B3A7D72DDC7D3157 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		28F0BA0ED3B348F7521F1EF0 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
 		E5444F3566E12A3458262568 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		6A3E91C04D2B7F5E8C1A2D02 /* GameDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameDetector.swift; sourceTree = "<group>"; };
 		D2A57DC1D883FD21FB995169 /* Paella.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Paella.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		DCC0EBAAE068B1D97629D808 /* ThermalControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThermalControllerTests.swift; sourceTree = "<group>"; };
 		28CBD8FB86924A00E3E028D9 /* TargetSelectorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TargetSelectorTests.swift; sourceTree = "<group>"; };
@@ -74,6 +76,7 @@
 				8F7A30D8B3A7D72DDC7D3157 /* AppModel.swift */,
 				28F0BA0ED3B348F7521F1EF0 /* MenuBarView.swift */,
 				E5444F3566E12A3458262568 /* SettingsView.swift */,
+				6A3E91C04D2B7F5E8C1A2D02 /* GameDetector.swift */,
 				A1C0FFEE0000000000000002 /* Assets.xcassets */,
 				A1C0FFEE0000000000000004 /* Localizable.xcstrings */,
 			);
@@ -203,6 +206,7 @@
 				B6481E95F245E6FBF037677E /* AppModel.swift in Sources */,
 				CF6113680C8FEE79E8799F1D /* MenuBarView.swift in Sources */,
 				02280F2AE248526A2A428A75 /* SettingsView.swift in Sources */,
+				6A3E91C04D2B7F5E8C1A2D01 /* GameDetector.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
