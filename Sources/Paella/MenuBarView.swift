@@ -67,20 +67,28 @@ extension NSImage {
     /// against the menu bar's own appearance. Lines are laid out on cap height, not line height: digits have
     /// no descenders, so 11.5 pt fits two lines in 22.
     static func menuBarLabel(dot: NSColor?, color: NSColor, weight: NSFont.Weight, pan: Bool, lines: [String]) -> NSImage {
-        let font = NSFont.monospacedDigitSystemFont(ofSize: lines.count > 1 ? 11.5 : 13, weight: weight)
-        let measure: [NSAttributedString.Key: Any] = [.font: font]
-        let sizes = lines.map { ($0 as NSString).size(withAttributes: measure) }
+        let base: CGFloat = lines.count > 1 ? 11.5 : 13
+        func font(_ size: CGFloat) -> NSFont { .monospacedDigitSystemFont(ofSize: size, weight: weight) }
+        func width(_ s: String, _ f: NSFont) -> CGFloat { (s as NSString).size(withAttributes: [.font: f]).width }
         // Width as if each number had a minimum count of integer digits, so "9,8 W" → "10,2 W" or "99 °F" → "100 °F"
         // doesn't resize the status item. °F idles around 100, so it reserves 3 digits; °C and W reserve 2.
         let padded = lines.map { line -> String in // values lead each line
             let digits = line.prefix(while: \.isNumber).count, minDigits = line.contains("°F") ? 3 : 2
             return digits > 0 && digits < minDigits ? String(repeating: "0", count: minDigits - digits) + line : line
         }
-        let textWidth = ceil(padded.map { ($0 as NSString).size(withAttributes: measure).width }.max() ?? 0)
+        // Lines below the first (power under temperature) shrink until they fit the first line's reserved width,
+        // so "12,0 W" never widens the item past "37 °C". Not below 9 pt, to stay legible.
+        let fonts = padded.indices.map { i -> NSFont in
+            guard i > 0 else { return font(base) }
+            let fit = width(padded[0], font(base)), w = width(padded[i], font(base))
+            return font(w > fit ? max(9, (base * fit / w * 2).rounded(.down) / 2) : base)
+        }
+        let textWidth = ceil(zip(padded, fonts).map { width($0, $1) }.max() ?? 0)
+        let lineWidths = zip(lines, fonts).map { width($0, $1) }
         let height: CGFloat = 22, gap: CGFloat = 3, dotSize: CGFloat = 7
         let panWidth = pan ? paellaTemplate.size.width : 0
         let panX = dot == nil ? 0 : dotSize + 4, textX = panX + (pan ? panWidth + (lines.isEmpty ? 0 : 4) : 0)
-        let block = font.capHeight * CGFloat(lines.count) + gap * CGFloat(max(lines.count - 1, 0))
+        let block = fonts.map(\.capHeight).reduce(0, +) + gap * CGFloat(max(lines.count - 1, 0))
         return NSImage(size: NSSize(width: textX + textWidth, height: height), flipped: true) { _ in
             if let dot {
                 dot.setFill()
@@ -90,11 +98,12 @@ extension NSImage {
                 let r = NSRect(x: panX, y: (height - paellaTemplate.size.height) / 2, width: panWidth, height: paellaTemplate.size.height)
                 paellaTemplate.tinted(color).draw(in: r)
             }
-            let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
-            var baseline = (height - block) / 2 + font.capHeight
-            for (line, size) in zip(lines, sizes) {
-                (line as NSString).draw(at: NSPoint(x: textX + textWidth - size.width, y: baseline - font.ascender), withAttributes: attrs)
-                baseline += font.capHeight + gap
+            var top = (height - block) / 2
+            for ((line, f), w) in zip(zip(lines, fonts), lineWidths) {
+                let attrs: [NSAttributedString.Key: Any] = [.font: f, .foregroundColor: color]
+                let baseline = top + f.capHeight
+                (line as NSString).draw(at: NSPoint(x: textX + textWidth - w, y: baseline - f.ascender), withAttributes: attrs)
+                top = baseline + gap
             }
             return true
         }
