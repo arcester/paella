@@ -221,7 +221,7 @@ struct MenuBarView: View {
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 5) {
                 HStack(spacing: 6) {
-                    if let w = model.power { Text("\(dec(w)) W").foregroundStyle(.secondary).monospacedDigit() }
+                    if let w = model.power { Text("\(dec(w)) W").foregroundStyle(Ink.secondary).monospacedDigit() }
                     Circle().fill(status.color).frame(width: 8, height: 8).padding(.leading, 4)
                     Text(status.text).fontWeight(.medium)
                 }
@@ -234,7 +234,7 @@ struct MenuBarView: View {
     }
 
     private var status: (text: String, color: Color) {
-        if !enabled { return (String(localized: "Control desactivado"), .secondary) }
+        if !enabled { return (String(localized: "Control desactivado"), Ink.secondary) }
         let p = model.pressure
         return switch p {
         case .none: (p.label, Color(nsColor: p.color))
@@ -290,7 +290,7 @@ struct MenuBarView: View {
             .allowsHitTesting(editingTarget)
             .accessibilityHidden(!editingTarget)
         }
-        .foregroundStyle(.secondary).monospacedDigit()
+        .foregroundStyle(Ink.secondary).monospacedDigit()
         .onHover { overTarget = $0 }
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.5)
@@ -409,7 +409,7 @@ struct MenuBarView: View {
                 Spacer(minLength: 4)
                 if model.dryRun { Text("SIMULACIÓN").bold().foregroundStyle(.orange) }
             }
-            .font(.caption2).foregroundStyle(.tertiary).monospacedDigit().lineLimit(1)
+            .font(.caption2).foregroundStyle(Ink.tertiary).monospacedDigit().lineLimit(1)
         }
         .padding(.horizontal, 4)
     }
@@ -430,10 +430,10 @@ struct MenuBarView: View {
     private var processList: some View {
         let rows = Array(model.monitored.prefix(Self.maxRows))
         return VStack(alignment: .leading, spacing: 0) {
-            Text("Exigiendo ahora").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            Text("Exigiendo ahora").font(.caption.weight(.semibold)).foregroundStyle(Ink.secondary)
                 .padding(.horizontal, 4).padding(.top, 12).padding(.bottom, 4)
             if rows.isEmpty {
-                Text("Nada exigente ahora mismo").font(.caption).foregroundStyle(.secondary)
+                Text("Nada exigente ahora mismo").font(.caption).foregroundStyle(Ink.secondary)
                     .padding(.horizontal, 6).frame(height: Self.rowHeight)
                     .transition(.opacity)
             }
@@ -450,15 +450,15 @@ struct MenuBarView: View {
             AppIcon(group: m.group, system: m.state == .system)
             VStack(alignment: .leading, spacing: 1) {
                 Text(m.group.name).fontWeight(.medium).lineLimit(1)
-                    .foregroundStyle(m.state == .system ? .secondary : .primary)
-                Text(usage(m)).font(.caption2).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+                    .foregroundStyle(m.state == .system ? Ink.secondary : .primary)
+                Text(usage(m)).font(.caption2).foregroundStyle(Ink.secondary).monospacedDigit().lineLimit(1)
             }
             Spacer(minLength: 4)
             ZStack(alignment: .trailing) {
-                StateBadge(text: badgeText(m.state), color: badgeColor(m.state))
+                StateBadge(text: badgeText(m.state), tint: badgeTint(m.state))
                     .opacity(showSwitch ? 0 : 1)
                 HStack(spacing: 6) {
-                    Text("Ilimitado").font(.caption2).foregroundStyle(.secondary)
+                    Text("Ilimitado").font(.caption2).foregroundStyle(Ink.secondary)
                     Toggle("Ilimitado", isOn: Binding(get: { m.state == .unlimited },
                                                      set: { model.setUnlimited(m.group, $0) }))
                         .labelsHidden().toggleStyle(.switch).controlSize(.mini)
@@ -517,12 +517,12 @@ struct MenuBarView: View {
         }
     }
 
-    private func badgeColor(_ s: ProcessState) -> Color {
+    private func badgeTint(_ s: ProcessState) -> NSColor? {
         switch s {
-        case .limited: .orange
-        case .unlimited: .green
-        case .foreground: .blue
-        case .system, .normal: .secondary
+        case .limited: .systemOrange
+        case .unlimited: .systemGreen
+        case .foreground: .systemBlue
+        case .system, .normal: nil
         }
     }
 
@@ -533,7 +533,7 @@ struct MenuBarView: View {
             switchRow(isOn: $enabled) { Text("Control automático") }
                 .help("Pasa los procesos pesados a los núcleos de eficiencia y los pausa a intervalos")
             switchRow(isOn: $gameMode) {
-                Text("Modo juego") + Text(verbatim: model.gameName.map { " · \($0)" } ?? "").foregroundStyle(.secondary)
+                Text("Modo juego") + Text(verbatim: model.gameName.map { " · \($0)" } ?? "").foregroundStyle(Ink.secondary)
             }
             .help("El juego en primer plano nunca se pausa")
             Divider().padding(.vertical, 6).padding(.horizontal, 4)
@@ -549,7 +549,7 @@ struct MenuBarView: View {
         HStack {
             Text(title)
             Spacer(minLength: 8)
-            Text(verbatim: shortcut).foregroundStyle(.tertiary)
+            Text(verbatim: shortcut).foregroundStyle(Ink.tertiary)
         }
     }
 
@@ -663,7 +663,7 @@ private struct AppIcon: View {
             if let path = group.bundles.min() {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: path)).resizable()
             } else {
-                Image(systemName: system ? "gearshape" : "terminal").foregroundStyle(.secondary)
+                Image(systemName: system ? "gearshape" : "terminal").foregroundStyle(Ink.secondary)
             }
         }
         .frame(width: 22, height: 22)
@@ -671,16 +671,73 @@ private struct AppIcon: View {
     }
 }
 
-private struct StateBadge: View {
+// MARK: Colours
+
+/// Text and badge colours for the menu window.
+///
+/// The menu window is a translucent material. SwiftUI draws `.secondary`/`.tertiary` on it with vibrancy,
+/// which blends them with whatever is behind the window: over a warm wallpaper they turn brown or orange
+/// and lose contrast. These colours are plain greys with alpha (no vibrancy), darker or lighter with
+/// Increase Contrast, so they read the same over any wallpaper, in light and dark mode.
+enum Ink {
+    static let secondary = Color(nsColor: gray(0.64, increased: 0.82))
+    static let tertiary = Color(nsColor: gray(0.48, increased: 0.70))
+
+    /// Badge text: the tint darkened (light mode) or lightened (dark mode) until it reads on the badge.
+    static func badgeText(_ tint: NSColor) -> Color {
+        Color(nsColor: dynamic { dark, increased in
+            dark ? tint.mixed(with: .white, increased ? 0.45 : 0.25)
+                 : tint.mixed(with: .black, increased ? 0.62 : 0.45)
+        })
+    }
+
+    /// Badge fill: a near-opaque base, so the wallpaper does not show through, with a wash of the tint on top.
+    static let badgeBase = Color(nsColor: dynamic { dark, increased in
+        dark ? NSColor(white: 0.16, alpha: increased ? 1 : 0.85) : NSColor(white: 1, alpha: increased ? 1 : 0.85)
+    })
+
+    static var increaseContrast: Bool { NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast }
+
+    private static func gray(_ alpha: CGFloat, increased: CGFloat) -> NSColor {
+        dynamic { dark, inc in NSColor(white: dark ? 1 : 0, alpha: inc ? increased : alpha) }
+    }
+
+    /// Resolved per appearance at draw time: light or dark, and whether Increase Contrast is on.
+    private static func dynamic(_ make: @escaping (_ dark: Bool, _ increased: Bool) -> NSColor) -> NSColor {
+        NSColor(name: nil) { appearance in
+            let match = appearance.bestMatch(from: [.aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua])
+            let dark = match == .darkAqua || match == .accessibilityHighContrastDarkAqua
+            let increased = match == .accessibilityHighContrastAqua || match == .accessibilityHighContrastDarkAqua
+                || NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+            return make(dark, increased)
+        }
+    }
+}
+
+private extension NSColor {
+    func mixed(with other: NSColor, _ fraction: CGFloat) -> NSColor {
+        (usingColorSpace(.sRGB) ?? self).blended(withFraction: fraction, of: other) ?? self
+    }
+}
+
+/// State pill: «Ilimitado», «Limitado 40 %», «Sin limitar»… `tint` nil is the neutral one.
+struct StateBadge: View {
     let text: String
-    let color: Color
+    let tint: NSColor?
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
+        let fg = tint.map(Ink.badgeText) ?? Ink.secondary
+        let increased = contrast == .increased || Ink.increaseContrast
         Text(text)
             .font(.caption2.weight(.semibold))
             .padding(.horizontal, 6).padding(.vertical, 2)
-            .foregroundStyle(color)
-            .background(color.opacity(0.15), in: Capsule())
+            .foregroundStyle(fg)
+            .background {
+                Capsule().fill(Ink.badgeBase)
+                    .overlay(Capsule().fill(Color(nsColor: tint ?? .gray).opacity(increased ? 0.24 : 0.16)))
+                    .overlay { if increased { Capsule().strokeBorder(fg.opacity(0.7), lineWidth: 1) } }
+            }
             .fixedSize()
     }
 }
