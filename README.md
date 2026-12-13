@@ -48,6 +48,16 @@ scripts/bundle.sh               # dist/Paella.app, ad-hoc signed
 SIGN_ID=<cert SHA-1> VERSION=x.y.z scripts/release.sh   # Developer ID + notarization
 ```
 
+## Demo mode (screenshots)
+
+```sh
+scripts/demo.sh limiting en light   # scenario: calm | limiting | hot | game
+```
+
+Builds a debug copy, "Paella Demo", and opens it beside the real app with made-up temperatures, power
+and processes. Nothing real is read, paused, demoted or switched, it keeps its own settings, and Settings
+can't install the watchdog or the Low Power Mode rule from it. Only Debug builds honour `PAELLA_DEMO`.
+
 ## License
 
 [MIT](LICENSE)

@@ -70,6 +70,10 @@ public struct ProcessSample: Sendable, Identifiable {
     public let cpu: Double
     /// Share of GPU time (0…1), nil when per-process GPU stats are unavailable.
     public let gpu: Double?
+
+    public init(key: ProcessKey, name: String, path: String, cpu: Double, gpu: Double?) {
+        self.key = key; self.name = name; self.path = path; self.cpu = cpu; self.gpu = gpu
+    }
 }
 
 public struct ProcessScan: Sendable {
