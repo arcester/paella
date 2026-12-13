@@ -2,6 +2,7 @@ import PaellaCore
 import AppKit
 import Observation
 import ServiceManagement
+import SwiftUI
 
 enum ProcessState {
     case limited     // being slowed down right now
@@ -439,6 +440,8 @@ final class AppModel {
 /// demoted or switched, Settings can't install the watchdog or the Low Power Mode rule, and it runs beside
 /// the real app.
 enum Demo {
+    @MainActor static var panel: NSPanel?
+
     enum Scenario: String, CaseIterable {
         case calm      // cool, nothing limited
         case limiting  // an export holds the chip at the target: one app limited, one unlimited
@@ -590,12 +593,41 @@ extension AppModel {
         duty = demo.duty
         gameName = demo.gameName
         demoTick(demo, at: now)
+        // The menu also opens in a floating panel at launch, so it can be captured without clicking
+        // the menu bar (where a second Paella may be hidden behind the notch).
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.showDemoPanel() }
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(2))
                 self?.demoTick(demo, at: Date())
             }
         }
+    }
+
+    private func showDemoPanel() {
+        let host = NSHostingView(rootView: MenuBarView(model: self).frame(width: 320))
+        let size = host.fittingSize
+        let effect = NSVisualEffectView(frame: NSRect(origin: .zero, size: size))
+        effect.material = .menu
+        effect.state = .active
+        effect.wantsLayer = true
+        effect.layer?.cornerRadius = 12
+        effect.layer?.masksToBounds = true
+        host.frame = effect.bounds
+        host.autoresizingMask = [.width, .height]
+        effect.addSubview(host)
+        let panel = NSPanel(contentRect: effect.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.level = .floating
+        panel.title = "Paella Demo"
+        panel.contentView = effect
+        if let screen = NSScreen.main?.visibleFrame {
+            panel.setFrameTopLeftPoint(NSPoint(x: screen.maxX - size.width - 24, y: screen.maxY - 6))
+        }
+        panel.orderFrontRegardless()
+        Demo.panel = panel
     }
 
     /// New point every 2 s; the list keeps its rows and states (the user can still toggle "Ilimitado").
