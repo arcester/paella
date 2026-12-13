@@ -631,8 +631,9 @@ extension AppModel {
         if let screen = NSScreen.main?.visibleFrame {
             panel.setFrameTopLeftPoint(NSPoint(x: screen.maxX - size.width - 24, y: screen.maxY - 6))
         }
+        panel.orderFrontRegardless()
         NSApp.activate(ignoringOtherApps: true) // key and active, as a real menu: switches in the accent colour
-        panel.makeKeyAndOrderFront(nil)
+        panel.makeKey()
         Demo.panel = panel
     }
 
