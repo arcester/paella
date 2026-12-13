@@ -19,7 +19,7 @@ pkill -f "$APP/Contents/MacOS/Paella" 2>/dev/null && sleep 0.5 || true
 ARGS=(-appearance "$LOOK")
 # Language, and number format to match (12.8 W in English, 12,8 W in Spanish).
 if [ -n "$LANG_CODE" ]; then
-  case "$LANG_CODE" in en) LOCALE=en_US ;; es) LOCALE=es_ES ;; pt-BR) LOCALE=pt_BR ;; zh-Hans) LOCALE=zh_CN ;; *) LOCALE="${LANG_CODE}_${LANG_CODE^^}" ;; esac
+  case "$LANG_CODE" in en) LOCALE=en_US ;; es) LOCALE=es_ES ;; pt-BR) LOCALE=pt_BR ;; zh-Hans) LOCALE=zh_CN ;; *) LOCALE="${LANG_CODE}_$(echo "$LANG_CODE" | tr a-z A-Z)" ;; esac
   ARGS+=(-AppleLanguages "($LANG_CODE)" -AppleLocale "$LOCALE")
 fi
 open -n "$APP" --env PAELLA_DEMO="$SCENARIO" --args "${ARGS[@]}"
