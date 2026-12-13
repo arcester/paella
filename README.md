@@ -1,6 +1,10 @@
 # Paella
 
-A menu bar thermostat for fanless MacBook Air (Apple silicon, macOS 14+).
+A menu bar thermostat that stops your fanless MacBook Air (Apple silicon, macOS 14+) from overheating.
+
+**Website:** [arcester.github.io/paella](https://arcester.github.io/paella/) · [en español](https://arcester.github.io/paella/es/)
+
+<p align="center"><img src="docs/menu.png" width="366" alt="Paella menu: chip temperature, power, history chart, the apps using the most CPU and whether each one is limited"></p>
 
 Paella reads the chip temperature and, when it goes above your target, slows down the apps
 using the most CPU/GPU: it moves them to the efficiency cores and pauses them in short
