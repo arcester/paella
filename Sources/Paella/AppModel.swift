@@ -2,6 +2,7 @@ import PaellaCore
 import AppKit
 import Observation
 import ServiceManagement
+import SwiftUI
 
 enum ProcessState {
     case limited     // being slowed down right now
@@ -79,6 +80,7 @@ final class AppModel {
     enum Pressure { case none, limiting, atLimit }
     /// Menu bar traffic light: nothing limited, limiting, or out of room (duty floor or Low Power Mode).
     var pressure: Pressure {
+        if let demo = Demo.scenario { return demo.pressure }
         if lowPowerModeEngaged && LowPowerMode.isEnabled { return .atLimit }
         guard throttling, !targets.isEmpty else { return .none }
         return duty < 1 && duty <= Settings.current().dutyMin + 0.001 ? .atLimit : .limiting
@@ -97,6 +99,16 @@ final class AppModel {
         self.dryRun = dryRun
         UserDefaults.standard.register(defaults: Key.defaults)
         applyAppearance()
+        if let demo = Demo.scenario {
+            // Nothing real is read, paused, demoted or switched, and the real app's crash record is left alone.
+            cycler = DutyCycler(control: ProcessControl(dryRun: true),
+                                store: StateStore(url: FileManager.default.temporaryDirectory.appendingPathComponent("paella-demo-state.json")))
+            controller = ThermalController()
+            installTerminationHandlers()
+            atgLog("Paella started in DEMO mode: \(demo.rawValue)")
+            startDemo(demo)
+            return
+        }
         cycler = DutyCycler(control: ProcessControl(dryRun: dryRun))
         // Crash recovery: resume processes and LPM a previous instance left behind.
         cycler.recoverFromPreviousRun()
@@ -272,6 +284,7 @@ final class AppModel {
     }
 
     private func persistSavedLPM() {
+        guard Demo.scenario == nil else { return }
         if let saved = controller.savedLowPowerMode {
             UserDefaults.standard.set(saved, forKey: Key.savedLPM)
         } else {
@@ -325,17 +338,20 @@ final class AppModel {
     }
 
     func installSudoers() {
+        guard Demo.scenario == nil else { return }
         message = PrivilegeHelper.install().map { String(localized: "Error al instalar: \($0)") }
         sudoersInstalled = PrivilegeHelper.isInstalled
     }
 
     func removeSudoers() {
+        guard Demo.scenario == nil else { return }
         message = PrivilegeHelper.uninstall().map { String(localized: "Error al quitar: \($0)") }
         sudoersInstalled = PrivilegeHelper.isInstalled
         if !sudoersInstalled { UserDefaults.standard.set(false, forKey: Key.lpmFallback) }
     }
 
     func setWatchdog(_ on: Bool) {
+        guard Demo.scenario == nil else { return }
         if on {
             guard let exe = Bundle.main.executablePath, Bundle.main.bundlePath.hasSuffix(".app") else {
                 message = String(localized: "El vigilante necesita la app empaquetada (scripts/bundle.sh).")
@@ -380,6 +396,7 @@ final class AppModel {
     var launchAtLogin: Bool {
         get { SMAppService.mainApp.status == .enabled }
         set {
+            guard Demo.scenario == nil else { return }
             do {
                 if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             } catch {
@@ -412,6 +429,228 @@ final class AppModel {
         }
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.shutdown() }
+        }
+    }
+}
+
+// MARK: Demo mode
+
+/// Screenshots and QA: `PAELLA_DEMO=<scenario>` shows made-up temperatures, power and processes instead of
+/// the real ones (Debug builds only; `scripts/demo.sh` builds and opens it). Nothing real is read, paused,
+/// demoted or switched, Settings can't install the watchdog or the Low Power Mode rule, and it runs beside
+/// the real app.
+enum Demo {
+    @MainActor static var panel: NSPanel?
+
+    enum Scenario: String, CaseIterable {
+        case calm      // cool, nothing limited
+        case limiting  // an export holds the chip at the target: one app limited, one unlimited
+        case hot       // at the limit: duty floor and Low Power Mode
+        case game      // game mode: the game is never paused, the rest is
+    }
+
+    #if DEBUG
+    static let scenario: Scenario? = ProcessInfo.processInfo.environment["PAELLA_DEMO"].map {
+        Scenario(rawValue: $0.lowercased()) ?? .limiting
+    }
+    #else
+    static let scenario: Scenario? = nil
+    #endif
+
+}
+
+extension Demo.Scenario {
+    var pressure: AppModel.Pressure {
+        switch self {
+        case .calm: .none
+        case .limiting, .game: .limiting
+        case .hot: .atLimit
+        }
+    }
+
+    /// Where the smoothed temperature settles, relative to the target (calm: absolute).
+    func settle(target: Double) -> Double {
+        switch self {
+        case .calm: 56
+        case .limiting: target + 0.4
+        case .hot: target + 4.5
+        case .game: target - 0.6
+        }
+    }
+
+    /// Watts once settled.
+    var watts: Double {
+        switch self {
+        case .calm: 3.4
+        case .limiting: 12.6
+        case .hot: 8.1
+        case .game: 14.8
+        }
+    }
+
+    var duty: Double {
+        switch self {
+        case .calm: 1
+        case .limiting: 0.55
+        case .hot: 0.3
+        case .game: 0.7
+        }
+    }
+
+    var gameName: String? { self == .game ? "Minecraft" : nil }
+
+    struct Row {
+        let name: String
+        let path: String
+        let cpu: Double
+        let gpu: Double?
+        let peakCPU: Double
+        let peakGPU: Double?
+        let state: ProcessState
+    }
+
+    var rows: [Row] {
+        let handBrake = Row(name: "HandBrake", path: "/Applications/HandBrake.app/Contents/MacOS/HandBrake",
+                            cpu: 3.4, gpu: 0.05, peakCPU: 6.2, peakGPU: 0.09, state: .limited)
+        let ollama = Row(name: "ollama", path: "/opt/homebrew/bin/ollama", cpu: 0.6, gpu: 0.42, peakCPU: 1.1, peakGPU: 0.71, state: .unlimited)
+        let safari = Row(name: "Safari", path: "/Applications/Safari.app/Contents/MacOS/Safari",
+                         cpu: 0.18, gpu: 0.03, peakCPU: 0.41, peakGPU: 0.06, state: .foreground)
+        let xcode = Row(name: "Xcode", path: "/Applications/Xcode.app/Contents/MacOS/Xcode",
+                        cpu: 0.9, gpu: 0.01, peakCPU: 2.8, peakGPU: 0.02, state: .normal)
+        let spotlight = Row(name: "mds_stores", path: "/System/Library/Frameworks/CoreServices.framework/mds_stores",
+                            cpu: 0.06, gpu: nil, peakCPU: 0.22, peakGPU: nil, state: .system)
+        switch self {
+        case .calm:
+            return [
+                Row(name: "Safari", path: safari.path, cpu: 0.12, gpu: 0.02, peakCPU: 0.35, peakGPU: 0.05, state: .foreground),
+                Row(name: "Spotify", path: "/Applications/Spotify.app/Contents/MacOS/Spotify", cpu: 0.05, gpu: 0.01,
+                    peakCPU: 0.11, peakGPU: 0.02, state: .normal),
+                Row(name: "Google Chrome", path: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", cpu: 0.04, gpu: 0.01,
+                    peakCPU: 0.09, peakGPU: 0.01, state: .normal),
+                spotlight,
+            ]
+        case .limiting:
+            return [ollama, handBrake, safari, spotlight]
+        case .hot:
+            return [handBrake, Row(name: "Xcode", path: xcode.path, cpu: 1.6, gpu: 0.01, peakCPU: 3.9, peakGPU: 0.02, state: .limited),
+                    safari, spotlight]
+        case .game:
+            return [Row(name: "Minecraft", path: "/Users/Shared/minecraft/runtime/bin/java", cpu: 2.3, gpu: 0.61,
+                        peakCPU: 3.1, peakGPU: 0.78, state: .foreground),
+                    xcode.with(state: .limited),
+                    Row(name: "Steam", path: "/Applications/Steam.app/Contents/MacOS/steam_osx", cpu: 0.2, gpu: 0.02,
+                        peakCPU: 0.6, peakGPU: 0.04, state: .normal),
+                    spotlight]
+        }
+    }
+
+    /// Smoothed temperature `ago` seconds before now: warming up from idle to where it settles, with a little ripple.
+    func temperature(ago: Double, target: Double) -> Double {
+        let end = settle(target: target)
+        let t = 600 - ago // 0…600 s from the start of the chart
+        let ripple = 0.35 * sin(t / 23) + 0.2 * sin(t / 7.3)
+        if self == .calm { return end + 1.2 * sin(t / 95) + ripple }
+        let start = 61.0, rampEnd = 260.0
+        let x = min(max(t / rampEnd, 0), 1)
+        let eased = 1 - pow(1 - x, 2.2)
+        // Overshoots a little before the controller catches it (except when it can't).
+        let bump = self == .hot ? 0 : 1.4 * exp(-pow((t - rampEnd) / 45, 2))
+        return start + (end - start) * eased + bump + ripple
+    }
+
+    func power(ago: Double) -> Double {
+        let t = 600 - ago
+        if self == .calm { return watts + 0.6 * sin(t / 41) }
+        let peak = watts * (self == .hot ? 2.1 : 1.45)
+        let p = t < 200 ? 4 + (peak - 4) * min(t / 60, 1) : watts + (peak - watts) * exp(-(t - 200) / 70)
+        return p + 0.5 * sin(t / 13)
+    }
+}
+
+/// Borderless panels can't become key by default; the menu's controls look inactive (grey) then.
+private final class DemoPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+}
+
+private extension Demo.Scenario.Row {
+    func with(state: ProcessState) -> Self {
+        Self(name: name, path: path, cpu: cpu, gpu: gpu, peakCPU: peakCPU, peakGPU: peakGPU, state: state)
+    }
+}
+
+extension AppModel {
+    fileprivate func startDemo(_ demo: Demo.Scenario) {
+        let target = Settings.current().target
+        let now = Date()
+        history = stride(from: 600.0, through: 0, by: -2).map { ago in
+            let t = demo.temperature(ago: ago, target: target)
+            return HistoryPoint(time: now.addingTimeInterval(-ago), dieMax: t + 2.5 + abs(sin(ago / 5)) * 1.5,
+                                smoothed: t, power: demo.power(ago: ago))
+        }
+        let rows = demo.rows
+        monitored = rows.enumerated().map { i, r in
+            let sample = ProcessSample(key: ProcessKey(pid: Int32(90_000 + i), start: 0), name: r.name, path: r.path, cpu: r.cpu, gpu: r.gpu)
+            let group = TargetSelector.groups([sample])[0]
+            return MonitoredGroup(group: group, state: r.state, cpu: r.cpu, gpu: r.gpu, peakCPU: r.peakCPU, peakGPU: r.peakGPU)
+        }
+        targets = monitored.filter { $0.state == .limited }.map(\.group)
+        throttling = !targets.isEmpty
+        duty = demo.duty
+        gameName = demo.gameName
+        demoTick(demo, at: now)
+        // The menu also opens in a floating panel at launch, so it can be captured without clicking
+        // the menu bar (where a second Paella may be hidden behind the notch).
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.showDemoPanel() }
+        loop = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(2))
+                self?.demoTick(demo, at: Date())
+            }
+        }
+    }
+
+    private func showDemoPanel() {
+        let host = NSHostingView(rootView: MenuBarView(model: self).frame(width: 320))
+        let size = host.fittingSize
+        let effect = NSVisualEffectView(frame: NSRect(origin: .zero, size: size))
+        effect.material = .menu
+        effect.state = .active
+        effect.wantsLayer = true
+        effect.layer?.cornerRadius = 12
+        effect.layer?.masksToBounds = true
+        host.frame = effect.bounds
+        host.autoresizingMask = [.width, .height]
+        effect.addSubview(host)
+        let panel = DemoPanel(contentRect: effect.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.level = .floating
+        panel.title = "Paella Demo"
+        panel.contentView = effect
+        if let screen = NSScreen.main?.visibleFrame {
+            panel.setFrameTopLeftPoint(NSPoint(x: screen.maxX - size.width - 24, y: screen.maxY - 6))
+        }
+        panel.orderFrontRegardless()
+        NSApp.activate(ignoringOtherApps: true) // key and active, as a real menu: switches in the accent colour
+        panel.makeKey()
+        Demo.panel = panel
+    }
+
+    /// New point every 2 s; the list keeps its rows and states (the user can still toggle "Ilimitado").
+    private func demoTick(_ demo: Demo.Scenario, at now: Date) {
+        let target = Settings.current().target
+        let t = demo.temperature(ago: 0, target: target) + Double.random(in: -0.15...0.15)
+        let max = t + 2.5 + Double.random(in: 0...1.5)
+        sample = ThermalSample(dieMax: max, dieSmoothed: t, usingFallback: false, matchedSensors: 12)
+        power = demo.power(ago: 0) + Double.random(in: -0.2...0.2)
+        if history.last.map({ now.timeIntervalSince($0.time) >= 1.9 }) ?? true {
+            history.append(HistoryPoint(time: now, dieMax: max, smoothed: t, power: power))
+            if history.count > 301 { history.removeFirst(history.count - 301) }
+        }
+        for i in monitored.indices {
+            let jitter = Double.random(in: 0.9...1.1)
+            monitored[i].cpu = min(monitored[i].peakCPU, monitored[i].cpu * jitter)
         }
     }
 }

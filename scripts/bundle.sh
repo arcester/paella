@@ -1,14 +1,16 @@
 #!/bin/bash
 # Builds a release Paella.app into dist/ (ad-hoc signed unless SIGN_ID is set, no sandbox).
+# CONFIG, BUNDLE_ID and APP let scripts/demo.sh build a separate debug copy.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 VERSION="${VERSION:-1.0.0}"
-BUNDLE_ID="com.guzman.Paella"
-APP="dist/Paella.app"
+CONFIG="${CONFIG:-release}"
+BUNDLE_ID="${BUNDLE_ID:-com.guzman.Paella}"
+APP="${APP:-dist/Paella.app}"
 
-swift build -c release
-BIN="$(swift build -c release --show-bin-path)/Paella"
+swift build -c "$CONFIG"
+BIN="$(swift build -c "$CONFIG" --show-bin-path)/Paella"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"

@@ -26,8 +26,8 @@ func acquireInstanceLock(waitSeconds: Double) -> Bool {
     return false
 }
 
-// The watchdog's instance waits for the one it replaces to quit.
-if !acquireInstanceLock(waitSeconds: LaunchAgent.isLaunchedByAgent ? 10 : 0) {
+// The watchdog's instance waits for the one it replaces to quit. A demo runs beside the real app.
+if Demo.scenario == nil, !acquireInstanceLock(waitSeconds: LaunchAgent.isLaunchedByAgent ? 10 : 0) {
     atgLog("Paella is already running; exiting")
     exit(0)
 }

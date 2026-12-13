@@ -13,6 +13,10 @@ public struct ThermalSample: Sendable {
     /// True when no HID sensor was valid and `ProcessInfo.thermalState` was used instead.
     public let usingFallback: Bool
     public let matchedSensors: Int
+
+    public init(dieMax: Double, dieSmoothed: Double, usingFallback: Bool, matchedSensors: Int) {
+        self.dieMax = dieMax; self.dieSmoothed = dieSmoothed; self.usingFallback = usingFallback; self.matchedSensors = matchedSensors
+    }
 }
 
 /// Owns the HID event-system client. CF types are not Sendable, so they never leave this actor.
