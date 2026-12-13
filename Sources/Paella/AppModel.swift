@@ -567,6 +567,11 @@ extension Demo.Scenario {
     }
 }
 
+/// Borderless panels can't become key by default; the menu's controls look inactive (grey) then.
+private final class DemoPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+}
+
 private extension Demo.Scenario.Row {
     func with(state: ProcessState) -> Self {
         Self(name: name, path: path, cpu: cpu, gpu: gpu, peakCPU: peakCPU, peakGPU: peakGPU, state: state)
@@ -616,7 +621,7 @@ extension AppModel {
         host.frame = effect.bounds
         host.autoresizingMask = [.width, .height]
         effect.addSubview(host)
-        let panel = NSPanel(contentRect: effect.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        let panel = DemoPanel(contentRect: effect.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
@@ -626,7 +631,8 @@ extension AppModel {
         if let screen = NSScreen.main?.visibleFrame {
             panel.setFrameTopLeftPoint(NSPoint(x: screen.maxX - size.width - 24, y: screen.maxY - 6))
         }
-        panel.orderFrontRegardless()
+        NSApp.activate(ignoringOtherApps: true) // key and active, as a real menu: switches in the accent colour
+        panel.makeKeyAndOrderFront(nil)
         Demo.panel = panel
     }
 
